@@ -263,14 +263,27 @@
             }
         }
 
-        function loadImage(src) {
-            return new Promise((resolve, reject) => {
-                const img = new Image();
-                img.crossOrigin = 'anonymous';
-                img.onload = () => resolve(img);
-                img.onerror = reject;
-                img.src = src;
-            });
+        async function loadImage(src) {
+            // 1. Charge l'image QR avec les cookies de session (evite la redirection vers /connexion)
+            const response = await fetch(src, { credentials: 'same-origin', cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error('Impossible de charger le QR code (' + response.status + ')');
+            }
+
+            const blob = await response.blob();
+            const objectUrl = URL.createObjectURL(blob);
+
+            try {
+                return await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => reject(new Error('Image QR illisible'));
+                    img.src = objectUrl;
+                });
+            } finally {
+                // Libere l'URL blob apres le rendu dans le canvas
+                setTimeout(() => URL.revokeObjectURL(objectUrl), 2000);
+            }
         }
 
         async function getCardBlob() {
@@ -305,13 +318,14 @@
             }
         }
 
-        function showFeedback(text, showWaLink) {
+        function showFeedback(text, isError, showWaLink) {
             if (!feedbackBox) return;
+            feedbackBox.className = 'alert ' + (isError ? 'alert-danger' : 'alert-success') + ' no-print';
             feedbackBox.style.display = 'flex';
             feedbackBox.innerHTML = '';
 
             const span = document.createElement('span');
-            span.style.fontSize = '0.88rem';
+            span.style.fontSize = '0.9rem';
             span.style.fontWeight = '600';
             span.textContent = text;
             feedbackBox.appendChild(span);
@@ -322,41 +336,57 @@
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
                 a.className = 'btn btn-whatsapp btn-sm';
-                a.style.margin = '0.15rem auto 0';
+                a.style.margin = '0.25rem auto 0';
                 a.textContent = 'Ouvrir WhatsApp →';
                 feedbackBox.appendChild(a);
             }
         }
 
-        // Bouton unique : partage directement l'IMAGE complète de la carte (Mr & Mrs Fall -> Amine.) sur WhatsApp
+        // Bouton unique : genere la carte complete (avec QR code) et la partage sur WhatsApp
         if (btnWhatsapp) {
             btnWhatsapp.addEventListener('click', async (event) => {
                 event.preventDefault();
+                const originalLabel = btnWhatsapp.textContent;
+                btnWhatsapp.textContent = 'Préparation de la carte…';
+                btnWhatsapp.style.pointerEvents = 'none';
+
                 try {
                     const blob = await getCardBlob();
                     const file = new File([blob], filename, { type: 'image/png' });
 
-                    // Sur smartphone compatible : partage direct du fichier image dans WhatsApp.
+                    // Sur smartphone compatible (HTTPS) : partage natif direct de l'IMAGE PNG dans WhatsApp.
                     if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
                         await navigator.share({ files: [file] });
+                        showFeedback('Carte PNG prête et partagée !', false, false);
                         return;
                     }
 
-                    // Sur ordinateur : télécharge + copie l'image pour Ctrl + V direct dans le WhatsApp de l'invité.
-                    triggerDownload(blob);
+                    // Sur ordinateur : copie l'image PNG dans le presse-papiers ET la telecharge.
+                    // (Les liens wa.me ne permettent pas d'attacher un fichier image automatiquement depuis un navigateur PC.)
                     const copied = await copyImageToClipboard(blob);
-                    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+                    triggerDownload(blob);
+
                     showFeedback(
                         copied
-                            ? 'Carte copiée ! Appuyez sur Ctrl + V dans le WhatsApp de l’invité pour l’envoyer.'
-                            : 'Carte téléchargée ! Joignez « ' + filename + ' » dans le WhatsApp de l’invité.',
+                            ? 'Carte PNG copiée & téléchargée ! Dans WhatsApp, appuyez sur Ctrl + V pour coller l’image avec le QR code.'
+                            : 'Carte PNG téléchargée (« ' + filename + ' »). Glissez-la ou joignez-la dans WhatsApp pour l’envoyer.',
+                        false,
                         true
                     );
+
+                    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
                 } catch (err) {
                     if (err && err.name === 'AbortError') {
                         return;
                     }
-                    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+                    showFeedback(
+                        'Impossible de générer l’image de la carte (' + (err && err.message ? err.message : 'erreur inconnue') + ').',
+                        true,
+                        false
+                    );
+                } finally {
+                    btnWhatsapp.textContent = originalLabel;
+                    btnWhatsapp.style.pointerEvents = '';
                 }
             });
         }
