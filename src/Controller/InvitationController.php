@@ -243,24 +243,16 @@ final class InvitationController extends AbstractController
     #[Route('/admin/invitations/{id}/carte', name: 'app_invitation_carte', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function carte(Invitation $invitation, QrCodeService $qrCodeService): Response
     {
-        $whatsappMessage = sprintf(
-            "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\n\nBonjour %s,\n\n*Mr & Mrs Fall* ont le plaisir de vous convier à leur *déjeuner de mariage*.\n\n📅 Le 25 décembre 2026 (in shaa Allah)\n🕐 À partir de 13h\n📍 Salle ERNAM, Yoff (En face Hypermarché Exclusif Yoff)%s\n🔑 Référence : %s\n\nVeuillez présenter votre carte d'invitation avec votre QR code personnel à l'entrée (une invitation, une entrée).\n\n_Qu'Allah bénisse cette union, y mette Sa barakah et nous rassemble dans le bien. Amine._",
-            $invitation->getNomInvite(),
-            $invitation->getTableLabel() ? "\n🪑 Table : " . $invitation->getTableLabel() : '',
-            $invitation->getCodePublic(),
-        );
-
         $whatsappNumber = $invitation->getWhatsappNumber();
         $whatsappUrl = $whatsappNumber !== null
-            ? sprintf('https://wa.me/%s?text=%s', $whatsappNumber, rawurlencode($whatsappMessage))
-            : sprintf('https://wa.me/?text=%s', rawurlencode($whatsappMessage));
+            ? sprintf('https://wa.me/%s', $whatsappNumber)
+            : 'https://wa.me/';
 
         return $this->render('invitation/carte.html.twig', [
             'invitation' => $invitation,
             'hasQrFile' => $qrCodeService->getQrFilePath($invitation) !== null,
             'qrExtension' => $qrCodeService->getQrExtension($invitation),
             'whatsappUrl' => $whatsappUrl,
-            'whatsappMessage' => $whatsappMessage,
         ]);
     }
 

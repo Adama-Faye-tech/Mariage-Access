@@ -68,9 +68,12 @@
     </article>
 
     <div class="btn-group no-print" style="justify-content: center;">
+        <a class="btn btn-whatsapp btn-lg" id="btn-whatsapp-share" href="{{ whatsappUrl }}" target="_blank" rel="noopener noreferrer">
+            Partager sur WhatsApp
+        </a>
         {% if hasQrFile %}
-            <button type="button" class="btn btn-gold btn-lg" id="btn-download-card" style="background: var(--burgundy); border-color: var(--burgundy);">
-                Télécharger la carte (PNG) &amp; WhatsApp
+            <button type="button" class="btn btn-gold" id="btn-download-card" style="background: var(--burgundy); border-color: var(--burgundy);">
+                Télécharger (PNG)
             </button>
             <a class="btn btn-outline" href="{{ path('app_invitation_qr_download', {id: invitation.id}) }}">
                 QR seul ({{ qrExtension|upper }})
@@ -79,30 +82,11 @@
         <button type="button" class="btn btn-outline" onclick="window.print()">
             Imprimer / PDF
         </button>
-        <a class="btn btn-whatsapp btn-lg" id="btn-whatsapp-share" href="{{ whatsappUrl }}" target="_blank" rel="noopener noreferrer">
-            Partager sur WhatsApp
-        </a>
     </div>
 
     {% if hasQrFile %}
-        <div class="no-print" style="text-align:center;">
-            <label class="checkbox-row" style="justify-content:center; font-size:0.86rem; color:var(--dark-soft); font-weight:500;">
-                <input type="checkbox" id="auto-open-whatsapp" checked>
-                <span>Ouvrir automatiquement WhatsApp après le téléchargement de la carte PNG</span>
-            </label>
-        </div>
-
-        <div id="share-feedback" class="alert alert-success no-print" style="display:none; width: min(560px, 100%); flex-direction:column; gap:0.5rem;" role="status" aria-live="polite"></div>
+        <div id="share-feedback" class="alert alert-success no-print" style="display:none; width: min(490px, 100%); flex-direction:column; gap:0.45rem; text-align:center;" role="status" aria-live="polite"></div>
     {% endif %}
-
-    <div class="card no-print" style="width: min(560px, 100%);">
-        <h3 style="margin-bottom:0.4rem;">Message WhatsApp prêt à envoyer</h3>
-        <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.86rem; color: var(--muted); background: var(--bg); padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border); margin: 0 0 0.75rem;">{{ whatsappMessage }}</pre>
-        <p class="form-help" style="margin:0;">
-            <strong>Fonctionnement :</strong> sur smartphone, la carte PNG et le message s'envoient directement dans WhatsApp.
-            Sur ordinateur, la carte est <strong>téléchargée ET copiée dans le presse-papiers</strong> : faites simplement <strong>Ctrl + V</strong> dans la conversation WhatsApp qui s'ouvre.
-        </p>
-    </div>
 </div>
 {% endblock %}
 
@@ -114,7 +98,11 @@
         const tableLabel = {{ (invitation.tableLabel ?? '')|json_encode|raw }};
         const codePublic = {{ invitation.codePublic|json_encode|raw }};
         const qrSrc = {{ path('app_invitation_qr', {id: invitation.id})|json_encode|raw }};
-        const whatsappText = {{ whatsappMessage|json_encode|raw }};
+        const whatsappUrl = {{ whatsappUrl|json_encode|raw }};
+        const filename = 'carte-mariage-fall-' + codePublic.toLowerCase() + '.png';
+        const btnDownload = document.getElementById('btn-download-card');
+        const btnWhatsapp = document.getElementById('btn-whatsapp-share');
+        const feedbackBox = document.getElementById('share-feedback');
 
         async function renderCardCanvas() {
             const w = 960;
@@ -297,12 +285,14 @@
             });
         }
 
-        const whatsappUrl = {{ whatsappUrl|json_encode|raw }};
-        const filename = 'carte-mariage-fall-' + codePublic.toLowerCase() + '.png';
-        const btnDownload = document.getElementById('btn-download-card');
-        const btnWhatsapp = document.getElementById('btn-whatsapp-share');
-        const autoOpenCheckbox = document.getElementById('auto-open-whatsapp');
-        const feedbackBox = document.getElementById('share-feedback');
+        async function getCardBlob() {
+            const canvas = await renderCardCanvas();
+            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) {
+                throw new Error('Blob PNG indisponible');
+            }
+            return blob;
+        }
 
         function triggerDownload(blob) {
             const url = URL.createObjectURL(blob);
@@ -327,93 +317,60 @@
             }
         }
 
-        async function tryNativeShare(blob) {
-            if (!navigator.canShare || !navigator.share) {
-                return false;
-            }
-            try {
-                const file = new File([blob], filename, { type: 'image/png' });
-                if (!navigator.canShare({ files: [file] })) {
-                    return false;
-                }
-                await navigator.share({
-                    title: 'Invitation Mariage Mr & Mrs Fall',
-                    text: whatsappText,
-                    files: [file],
-                });
-                return true;
-            } catch (err) {
-                // Si l'utilisateur a simplement fermé la feuille de partage, ne pas considérer comme une erreur.
-                if (err && err.name === 'AbortError') {
-                    return true;
-                }
-                return false;
-            }
-        }
-
-        function showShareFeedback(title, detail) {
+        function showFeedback(text, showWaLink) {
             if (!feedbackBox) return;
             feedbackBox.style.display = 'flex';
             feedbackBox.innerHTML = '';
 
-            const strong = document.createElement('strong');
-            strong.textContent = title;
-            feedbackBox.appendChild(strong);
-
             const span = document.createElement('span');
             span.style.fontSize = '0.88rem';
-            span.textContent = detail;
+            span.style.fontWeight = '600';
+            span.textContent = text;
             feedbackBox.appendChild(span);
 
-            const actionRow = document.createElement('div');
-            actionRow.className = 'btn-group';
-            actionRow.style.marginTop = '0.25rem';
-
-            const waLink = document.createElement('a');
-            waLink.href = whatsappUrl;
-            waLink.target = '_blank';
-            waLink.rel = 'noopener noreferrer';
-            waLink.className = 'btn btn-whatsapp btn-sm';
-            waLink.textContent = 'Ouvrir WhatsApp maintenant →';
-            actionRow.appendChild(waLink);
-
-            feedbackBox.appendChild(actionRow);
+            if (showWaLink) {
+                const a = document.createElement('a');
+                a.href = whatsappUrl;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.className = 'btn btn-whatsapp btn-sm';
+                a.style.margin = '0.15rem auto 0';
+                a.textContent = 'Ouvrir WhatsApp →';
+                feedbackBox.appendChild(a);
+            }
         }
 
-        async function handleCardDownloadAndShare(forceOpenWhatsapp) {
-            const canvas = await renderCardCanvas();
-            const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-            if (!blob) {
-                throw new Error('Blob PNG indisponible');
-            }
+        // Bouton unique : partage directement l'IMAGE de la carte sur WhatsApp
+        if (btnWhatsapp) {
+            btnWhatsapp.addEventListener('click', async (event) => {
+                event.preventDefault();
+                try {
+                    const blob = await getCardBlob();
+                    const file = new File([blob], filename, { type: 'image/png' });
 
-            // 1. Sur smartphone compatible : ouvre directement le partage natif (image PNG + texte vers WhatsApp).
-            const shouldOpen = forceOpenWhatsapp || (autoOpenCheckbox && autoOpenCheckbox.checked);
-            triggerDownload(blob);
+                    // Sur smartphone compatible : partage direct du fichier image dans WhatsApp (sans texte parasite).
+                    if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+                        await navigator.share({ files: [file] });
+                        return;
+                    }
 
-            if (shouldOpen) {
-                const shared = await tryNativeShare(blob);
-                if (shared) {
-                    showShareFeedback(
-                        'Carte PNG prête et téléchargée !',
-                        'Sélectionnez WhatsApp pour envoyer la carte directement avec le message.'
+                    // Sur ordinateur : télécharge + copie l'image pour Ctrl + V direct dans WhatsApp.
+                    triggerDownload(blob);
+                    const copied = await copyImageToClipboard(blob);
+                    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+                    showFeedback(
+                        copied
+                            ? 'Image copiée ! Appuyez sur Ctrl + V dans WhatsApp pour l’envoyer.'
+                            : 'Image téléchargée ! Joignez « ' + filename + ' » dans WhatsApp.',
+                        true
                     );
-                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') {
+                        return;
+                    }
+                    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
                 }
-            }
-
-            // 2. Sur ordinateur : copie la carte PNG dans le presse-papiers pour un collage direct (Ctrl + V).
-            const copied = await copyImageToClipboard(blob);
-            if (shouldOpen) {
-                window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-            }
-
-            showShareFeedback(
-                copied ? 'Carte PNG téléchargée et copiée !' : 'Carte PNG téléchargée !',
-                copied
-                    ? 'Dans la fenêtre WhatsApp qui vient de s’ouvrir, appuyez sur Ctrl + V pour joindre directement la carte avec le message.'
-                    : 'Dans la fenêtre WhatsApp qui vient de s’ouvrir, joignez le fichier « ' + filename + ' » depuis vos Téléchargements.'
-            );
+            });
         }
 
         if (btnDownload) {
@@ -422,23 +379,14 @@
                 const oldLabel = btnDownload.textContent;
                 btnDownload.textContent = 'Préparation…';
                 try {
-                    await handleCardDownloadAndShare(false);
+                    const blob = await getCardBlob();
+                    triggerDownload(blob);
+                    showFeedback('Carte PNG téléchargée !', false);
                 } catch (_) {
                     alert("Impossible de générer l'image PNG. Utilisez le bouton Imprimer / PDF.");
                 } finally {
                     btnDownload.disabled = false;
                     btnDownload.textContent = oldLabel;
-                }
-            });
-        }
-
-        if (btnWhatsapp) {
-            btnWhatsapp.addEventListener('click', async (event) => {
-                event.preventDefault();
-                try {
-                    await handleCardDownloadAndShare(true);
-                } catch (_) {
-                    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
                 }
             });
         }
