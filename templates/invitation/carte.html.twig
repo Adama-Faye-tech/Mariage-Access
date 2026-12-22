@@ -324,19 +324,28 @@
             feedbackBox.style.display = 'flex';
             feedbackBox.innerHTML = '';
 
-            const span = document.createElement('span');
-            span.style.fontSize = '0.9rem';
-            span.style.fontWeight = '600';
-            span.textContent = text;
-            feedbackBox.appendChild(span);
+            const strong = document.createElement('strong');
+            strong.style.fontSize = '0.95rem';
+            strong.textContent = text;
+            feedbackBox.appendChild(strong);
 
-            if (showWaLink) {
+            if (!isError && showWaLink) {
+                const steps = document.createElement('div');
+                steps.style.fontSize = '0.86rem';
+                steps.style.lineHeight = '1.6';
+                steps.style.textAlign = 'left';
+                steps.innerHTML =
+                    '1. Cliquez sur <strong>Ouvrir WhatsApp</strong> ci-dessous.<br>' +
+                    '2. Dans le champ de message de l’invité, appuyez sur <strong>Ctrl + V</strong> (ou joignez le fichier téléchargé).<br>' +
+                    '3. La carte complète avec le QR code apparaît : cliquez sur <strong>Envoyer</strong>.';
+                feedbackBox.appendChild(steps);
+
                 const a = document.createElement('a');
                 a.href = whatsappUrl;
                 a.target = '_blank';
                 a.rel = 'noopener noreferrer';
                 a.className = 'btn btn-whatsapp btn-sm';
-                a.style.margin = '0.25rem auto 0';
+                a.style.margin = '0.35rem auto 0';
                 a.textContent = 'Ouvrir WhatsApp →';
                 feedbackBox.appendChild(a);
             }
@@ -354,27 +363,25 @@
                     const blob = await getCardBlob();
                     const file = new File([blob], filename, { type: 'image/png' });
 
-                    // Sur smartphone compatible (HTTPS) : partage natif direct de l'IMAGE PNG dans WhatsApp.
+                    // Sur smartphone (HTTPS) : partage natif direct de l'IMAGE PNG dans WhatsApp.
                     if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
                         await navigator.share({ files: [file] });
-                        showFeedback('Carte PNG prête et partagée !', false, false);
+                        showFeedback('Carte PNG partagée !', false, false);
                         return;
                     }
 
                     // Sur ordinateur : copie l'image PNG dans le presse-papiers ET la telecharge.
-                    // (Les liens wa.me ne permettent pas d'attacher un fichier image automatiquement depuis un navigateur PC.)
+                    // WhatsApp Web/Desktop interdit l'ajout automatique d'une image via un simple lien wa.me.
                     const copied = await copyImageToClipboard(blob);
                     triggerDownload(blob);
 
                     showFeedback(
                         copied
-                            ? 'Carte PNG copiée & téléchargée ! Dans WhatsApp, appuyez sur Ctrl + V pour coller l’image avec le QR code.'
-                            : 'Carte PNG téléchargée (« ' + filename + ' »). Glissez-la ou joignez-la dans WhatsApp pour l’envoyer.',
+                            ? '✓ Carte complète (avec QR code) copiée et téléchargée !'
+                            : '✓ Carte complète téléchargée (« ' + filename + ' ») !',
                         false,
                         true
                     );
-
-                    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
                 } catch (err) {
                     if (err && err.name === 'AbortError') {
                         return;
