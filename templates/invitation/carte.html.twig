@@ -71,17 +71,6 @@
         <a class="btn btn-whatsapp btn-lg" id="btn-whatsapp-share" href="{{ whatsappUrl }}" target="_blank" rel="noopener noreferrer">
             Partager sur WhatsApp
         </a>
-        {% if hasQrFile %}
-            <button type="button" class="btn btn-gold" id="btn-download-card" style="background: var(--burgundy); border-color: var(--burgundy);">
-                Télécharger (PNG)
-            </button>
-            <a class="btn btn-outline" href="{{ path('app_invitation_qr_download', {id: invitation.id}) }}">
-                QR seul ({{ qrExtension|upper }})
-            </a>
-        {% endif %}
-        <button type="button" class="btn btn-outline" onclick="window.print()">
-            Imprimer / PDF
-        </button>
     </div>
 
     {% if hasQrFile %}
@@ -100,7 +89,6 @@
         const qrSrc = {{ path('app_invitation_qr', {id: invitation.id})|json_encode|raw }};
         const whatsappUrl = {{ whatsappUrl|json_encode|raw }};
         const filename = 'carte-mariage-fall-' + codePublic.toLowerCase() + '.png';
-        const btnDownload = document.getElementById('btn-download-card');
         const btnWhatsapp = document.getElementById('btn-whatsapp-share');
         const feedbackBox = document.getElementById('share-feedback');
 
@@ -340,7 +328,7 @@
             }
         }
 
-        // Bouton unique : partage directement l'IMAGE de la carte sur WhatsApp
+        // Bouton unique : partage directement l'IMAGE complète de la carte (Mr & Mrs Fall -> Amine.) sur WhatsApp
         if (btnWhatsapp) {
             btnWhatsapp.addEventListener('click', async (event) => {
                 event.preventDefault();
@@ -348,20 +336,20 @@
                     const blob = await getCardBlob();
                     const file = new File([blob], filename, { type: 'image/png' });
 
-                    // Sur smartphone compatible : partage direct du fichier image dans WhatsApp (sans texte parasite).
+                    // Sur smartphone compatible : partage direct du fichier image dans WhatsApp.
                     if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
                         await navigator.share({ files: [file] });
                         return;
                     }
 
-                    // Sur ordinateur : télécharge + copie l'image pour Ctrl + V direct dans WhatsApp.
+                    // Sur ordinateur : télécharge + copie l'image pour Ctrl + V direct dans le WhatsApp de l'invité.
                     triggerDownload(blob);
                     const copied = await copyImageToClipboard(blob);
                     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
                     showFeedback(
                         copied
-                            ? 'Image copiée ! Appuyez sur Ctrl + V dans WhatsApp pour l’envoyer.'
-                            : 'Image téléchargée ! Joignez « ' + filename + ' » dans WhatsApp.',
+                            ? 'Carte copiée ! Appuyez sur Ctrl + V dans le WhatsApp de l’invité pour l’envoyer.'
+                            : 'Carte téléchargée ! Joignez « ' + filename + ' » dans le WhatsApp de l’invité.',
                         true
                     );
                 } catch (err) {
@@ -369,24 +357,6 @@
                         return;
                     }
                     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-                }
-            });
-        }
-
-        if (btnDownload) {
-            btnDownload.addEventListener('click', async () => {
-                btnDownload.disabled = true;
-                const oldLabel = btnDownload.textContent;
-                btnDownload.textContent = 'Préparation…';
-                try {
-                    const blob = await getCardBlob();
-                    triggerDownload(blob);
-                    showFeedback('Carte PNG téléchargée !', false);
-                } catch (_) {
-                    alert("Impossible de générer l'image PNG. Utilisez le bouton Imprimer / PDF.");
-                } finally {
-                    btnDownload.disabled = false;
-                    btnDownload.textContent = oldLabel;
                 }
             });
         }

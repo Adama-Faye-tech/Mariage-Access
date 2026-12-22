@@ -2,6 +2,8 @@
 
 {% block title %}{{ invitation.nomInvite }} | Mariage Access{% endblock %}
 
+{% block container_class %}container-narrow{% endblock %}
+
 {% block body %}
 <div class="page-header">
     <div>
@@ -16,127 +18,100 @@
     <div class="btn-group">
         <a class="btn btn-outline" href="{{ path('app_invitations') }}">← Liste</a>
         <a class="btn btn-outline" href="{{ path('app_invitation_edit', {id: invitation.id}) }}">Modifier</a>
-        <a class="btn btn-gold" href="{{ path('app_invitation_carte', {id: invitation.id}) }}">Carte &amp; WhatsApp</a>
+        <a class="btn btn-whatsapp" href="{{ path('app_invitation_carte', {id: invitation.id}) }}">Carte WhatsApp</a>
     </div>
 </div>
 
-<div class="grid-detail">
-    <div>
-        <section class="card">
-            <div class="card-header">
-                <h2 style="margin:0; font-size:1.25rem;">Informations de l'invité</h2>
-            </div>
-            <dl class="detail-list">
-                <dt>Nom complet</dt>
-                <dd><strong>{{ invitation.nomInvite }}</strong></dd>
+<div>
+    <section class="card">
+        <div class="card-header">
+            <h2 style="margin:0; font-size:1.25rem;">Informations de l'invité</h2>
+        </div>
+        <dl class="detail-list">
+            <dt>Nom complet</dt>
+            <dd><strong>{{ invitation.nomInvite }}</strong></dd>
 
-                <dt>Référence</dt>
-                <dd><span class="code-chip">{{ invitation.codePublic }}</span></dd>
+            <dt>Référence</dt>
+            <dd><span class="code-chip">{{ invitation.codePublic }}</span></dd>
 
-                <dt>Téléphone</dt>
-                <dd>{{ invitation.telephone ?? 'Non renseigné' }}</dd>
+            <dt>Téléphone</dt>
+            <dd>{{ invitation.telephone ?? 'Non renseigné' }}</dd>
 
-                <dt>Table / Zone</dt>
-                <dd>{{ invitation.tableLabel ?? 'Non attribuée' }}</dd>
+            <dt>Table / Zone</dt>
+            <dd>{{ invitation.tableLabel ?? 'Non attribuée' }}</dd>
 
-                <dt>Statut</dt>
-                <dd><span class="badge {{ invitation.statut.badgeClass }}">{{ invitation.statut.label }}</span></dd>
+            <dt>Statut</dt>
+            <dd><span class="badge {{ invitation.statut.badgeClass }}">{{ invitation.statut.label }}</span></dd>
 
-                <dt>Créée le</dt>
-                <dd>{{ invitation.createdAt|date('d/m/Y à H:i') }}{% if invitation.createdBy %} par {{ invitation.createdBy.nom }}{% endif %}</dd>
+            <dt>Créée le</dt>
+            <dd>{{ invitation.createdAt|date('d/m/Y à H:i') }}{% if invitation.createdBy %} par {{ invitation.createdBy.nom }}{% endif %}</dd>
 
-                <dt>Entrée validée le</dt>
-                <dd>{{ invitation.usedAt ? invitation.usedAt|date('d/m/Y à H:i:s') : 'Pas encore entrée' }}</dd>
+            <dt>Entrée validée le</dt>
+            <dd>{{ invitation.usedAt ? invitation.usedAt|date('d/m/Y à H:i:s') : 'Pas encore entrée' }}</dd>
 
-                <dt>Empreinte SHA-256</dt>
-                <dd><span class="code-chip" style="word-break: break-all;">{{ invitation.tokenHash|slice(0, 24) }}…</span></dd>
-
-                {% if invitation.note %}
-                    <dt>Note interne</dt>
-                    <dd>{{ invitation.note }}</dd>
-                {% endif %}
-            </dl>
-        </section>
-
-        <section class="card" style="margin-top: 1.25rem;">
-            <div class="card-header">
-                <h2 style="margin:0; font-size:1.25rem;">Actions de sécurité</h2>
-            </div>
-            <div class="btn-group">
-                {% if invitation.isPending %}
-                    <form method="post" action="{{ path('app_invitation_revoke', {id: invitation.id}) }}" onsubmit="return confirm('Révoquer cette invitation ? Le QR code sera refusé à l\'entrée.');">
-                        <input type="hidden" name="_token" value="{{ csrf_token('revoke_' ~ invitation.id) }}">
-                        <button type="submit" class="btn btn-danger">Révoquer l'invitation</button>
-                    </form>
-                    <form method="post" action="{{ path('app_invitation_regenerate_qr', {id: invitation.id}) }}" onsubmit="return confirm('Régénérer un nouveau QR code ? L\'ancien QR code deviendra immédiatement invalide.');">
-                        <input type="hidden" name="_token" value="{{ csrf_token('regen_qr_' ~ invitation.id) }}">
-                        <button type="submit" class="btn btn-outline">Régénérer le QR code</button>
-                    </form>
-                {% elseif invitation.isRevoked %}
-                    <form method="post" action="{{ path('app_invitation_reactivate', {id: invitation.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('reactivate_' ~ invitation.id) }}">
-                        <button type="submit" class="btn btn-success">Réactiver l'invitation</button>
-                    </form>
-                {% else %}
-                    <span class="form-help">Cette invitation a déjà été utilisée. Aucune modification de statut n'est autorisée.</span>
-                {% endif %}
-            </div>
-        </section>
-
-        <section class="card" style="margin-top: 1.25rem;">
-            <div class="card-header">
-                <h2 style="margin:0; font-size:1.25rem;">Historique des scans ({{ invitation.historiqueScans|length }})</h2>
-            </div>
-            {% if invitation.historiqueScans is empty %}
-                <p class="form-help" style="margin:0;">Cette invitation n'a pas encore été scannée.</p>
-            {% else %}
-                <div class="table-wrap" style="box-shadow:none;">
-                    <table style="min-width: 100%;">
-                        <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Agent</th>
-                                <th>Résultat</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for scan in invitation.historiqueScans %}
-                                <tr>
-                                    <td>{{ scan.scannedAt|date('d/m/Y H:i:s') }}</td>
-                                    <td>{{ scan.agent ? scan.agent.nom : '—' }}</td>
-                                    <td>
-                                        <span class="badge {{ scan.resultat.badgeClass }}">{{ scan.resultat.label }}</span>
-                                        <div class="form-help">{{ scan.message }}</div>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
+            {% if invitation.note %}
+                <dt>Note interne</dt>
+                <dd>{{ invitation.note }}</dd>
             {% endif %}
-        </section>
-    </div>
+        </dl>
+    </section>
 
-    <aside class="qr-preview">
-        <div class="eyebrow">QR code personnel</div>
-        {% if hasQrFile %}
-            <img src="{{ path('app_invitation_qr', {id: invitation.id}) }}" alt="QR code de {{ invitation.nomInvite }}">
-            <p class="form-help" style="margin:0;">
-                Ce QR code contient uniquement un jeton aléatoire sécurisé — aucune donnée personnelle n'y est inscrite.
-            </p>
-            <div class="btn-group" style="justify-content: center; width: 100%;">
-                <a class="btn btn-gold" href="{{ path('app_invitation_qr_download', {id: invitation.id}) }}">
-                    Télécharger ({{ qrExtension|upper }})
-                </a>
-                <a class="btn btn-outline" href="{{ path('app_invitation_carte', {id: invitation.id}) }}">
-                    Voir la carte
-                </a>
-            </div>
+    <section class="card" style="margin-top: 1.25rem;">
+        <div class="card-header">
+            <h2 style="margin:0; font-size:1.25rem;">Actions de sécurité</h2>
+        </div>
+        <div class="btn-group">
+            {% if invitation.isPending %}
+                <form method="post" action="{{ path('app_invitation_revoke', {id: invitation.id}) }}" onsubmit="return confirm('Révoquer cette invitation ? Le QR code sera refusé à l\'entrée.');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('revoke_' ~ invitation.id) }}">
+                    <button type="submit" class="btn btn-danger">Révoquer l'invitation</button>
+                </form>
+                <form method="post" action="{{ path('app_invitation_regenerate_qr', {id: invitation.id}) }}" onsubmit="return confirm('Régénérer un nouveau QR code ? L\'ancien QR code deviendra immédiatement invalide.');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('regen_qr_' ~ invitation.id) }}">
+                    <button type="submit" class="btn btn-outline">Régénérer la carte</button>
+                </form>
+            {% elseif invitation.isRevoked %}
+                <form method="post" action="{{ path('app_invitation_reactivate', {id: invitation.id}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('reactivate_' ~ invitation.id) }}">
+                    <button type="submit" class="btn btn-success">Réactiver l'invitation</button>
+                </form>
+            {% else %}
+                <span class="form-help">Cette invitation a déjà été utilisée. Aucune modification de statut n'est autorisée.</span>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card" style="margin-top: 1.25rem;">
+        <div class="card-header">
+            <h2 style="margin:0; font-size:1.25rem;">Historique des scans ({{ invitation.historiqueScans|length }})</h2>
+        </div>
+        {% if invitation.historiqueScans is empty %}
+            <p class="form-help" style="margin:0;">Cette invitation n'a pas encore été scannée.</p>
         {% else %}
-            <div class="alert alert-warning">
-                Le fichier QR code est absent du serveur. Cliquez sur « Régénérer le QR code » pour en créer un nouveau.
+            <div class="table-wrap" style="box-shadow:none;">
+                <table style="min-width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Agent</th>
+                            <th>Résultat</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scan in invitation.historiqueScans %}
+                            <tr>
+                                <td>{{ scan.scannedAt|date('d/m/Y H:i:s') }}</td>
+                                <td>{{ scan.agent ? scan.agent.nom : '—' }}</td>
+                                <td>
+                                    <span class="badge {{ scan.resultat.badgeClass }}">{{ scan.resultat.label }}</span>
+                                    <div class="form-help">{{ scan.message }}</div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
         {% endif %}
-    </aside>
+    </section>
 </div>
 {% endblock %}
