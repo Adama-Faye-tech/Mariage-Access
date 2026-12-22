@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Mariage Access — {{ event_name }}{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
+    <link rel="stylesheet" href="{{ asset('styles/app.css') }}">
+    {% block stylesheets %}{% endblock %}
+</head>
+<body>
+<header class="topbar no-print">
+    <a class="brand" href="{{ path('app_accueil') }}">
+        <span>Mr &amp; Mrs <span class="brand-accent">Fall</span></span>
+        <small>MARIAGE ACCESS</small>
+    </a>
+
+    <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+
+    <nav class="nav-links" id="nav-links">
+        {% set current_route = app.request.attributes.get('_route') %}
+
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_dashboard') }}" class="{{ current_route == 'app_dashboard' ? 'active' }}">Tableau de bord</a>
+            <a href="{{ path('app_invitations') }}" class="{{ current_route starts with 'app_invitation' ? 'active' }}">Invitations</a>
+            <a href="{{ path('app_scanner') }}" class="{{ current_route starts with 'app_scanner' ? 'active' }}">Scanner QR</a>
+            <a href="{{ path('app_agents') }}" class="{{ current_route starts with 'app_agent' ? 'active' }}">Agents</a>
+            <a href="{{ path('app_historique') }}" class="{{ current_route == 'app_historique' ? 'active' }}">Historique</a>
+        {% elseif is_granted('ROLE_AGENT') %}
+            <a href="{{ path('app_scanner') }}" class="{{ current_route starts with 'app_scanner' ? 'active' }}">Scanner QR</a>
+        {% else %}
+            <a href="{{ path('app_accueil') }}" class="{{ current_route == 'app_accueil' ? 'active' }}">Accueil</a>
+            <a href="{{ path('app_login') }}" class="btn btn-gold btn-sm">Connexion</a>
+        {% endif %}
+
+        {% if app.user %}
+            <div class="nav-user">
+                <div class="nav-user-badge">
+                    <strong>{{ app.user.nom }}</strong>
+                    <span>{{ app.user.rolePrincipalLabel }}</span>
+                </div>
+                <form method="post" action="{{ path('app_logout') }}" style="margin:0;">
+                    <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
+                    <button type="submit" class="btn btn-outline btn-sm">Déconnexion</button>
+                </form>
+            </div>
+        {% endif %}
+    </nav>
+</header>
+
+<main class="container {% block container_class %}{% endblock %}">
+    {% set flashes = app.flashes %}
+    {% if flashes is not empty %}
+        <div class="flash-stack no-print">
+            {% for type, messages in flashes %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ type }}" role="alert">
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% block body %}{% endblock %}
+</main>
+
+<footer class="no-print">
+    <strong>{{ event_name }}</strong> &middot; {{ event_location }} &middot; {{ event_date }}
+    <br>
+    <span>Mariage Access — Une invitation, une entrée unique et sécurisée.</span>
+</footer>
+
+<script>
+    const navToggle = document.getElementById('nav-toggle');
+    const navLinks = document.getElementById('nav-links');
+    if (navToggle && navLinks) {
+        navToggle.addEventListener('click', () => {
+            const isOpen = navLinks.classList.toggle('is-open');
+            navToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+    }
+</script>
+{% block javascripts %}{% endblock %}
+</body>
+</html>

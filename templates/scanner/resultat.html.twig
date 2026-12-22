@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Résultat du scan | Mariage Access{% endblock %}
+
+{% block container_class %}container-narrow{% endblock %}
+
+{% block body %}
+{% set cssClass = scan.resultat.isAllowed ? 'result-valide' : (scan.resultat.value == 'DEJA_UTILISEE' ? 'result-deja' : 'result-refuse') %}
+
+<div class="scanner-result {{ cssClass }}" style="padding: 2.5rem 1.75rem;">
+    <div style="font-size: 3.5rem; line-height: 1; margin-bottom: 0.6rem;">
+        {{ scan.resultat.isAllowed ? '✓' : '✕' }}
+    </div>
+    <div class="eyebrow" style="color: inherit;">Résultat du contrôle</div>
+    <h1 style="color: inherit; font-size: clamp(1.7rem, 4vw, 2.3rem); margin-bottom: 0.35rem;">
+        {{ scan.resultat.label }}
+    </h1>
+    <p style="font-weight: 700; font-size: 1.05rem; margin-bottom: 1rem;">
+        {{ scan.resultat.decision }}
+    </p>
+
+    {% if scan.invitation %}
+        <div class="scanner-result-guest">{{ scan.invitation.nomInvite }}</div>
+        {% if scan.invitation.tableLabel %}
+            <div style="font-weight: 600; color: var(--dark-soft); margin-bottom: 0.4rem;">{{ scan.invitation.tableLabel }}</div>
+        {% endif %}
+        <div class="form-help" style="margin-bottom: 1rem;">Référence : {{ scan.invitation.codePublic }}</div>
+    {% endif %}
+
+    <p style="font-size: 0.95rem;">{{ scan.message }}</p>
+</div>
+
+<div class="card" style="margin-top: 1.25rem;">
+    <dl class="detail-list">
+        <dt>Date du scan</dt>
+        <dd>{{ scan.scannedAt|date('d/m/Y à H:i:s') }}</dd>
+        <dt>Contrôlé par</dt>
+        <dd>{{ scan.agent ? scan.agent.nom : '—' }}</dd>
+        <dt>Statut</dt>
+        <dd><span class="badge {{ scan.resultat.badgeClass }}">{{ scan.resultat.label }}</span></dd>
+    </dl>
+
+    <div class="btn-group" style="margin-top: 1.25rem;">
+        <a class="btn btn-gold" href="{{ path('app_scanner') }}">← Nouveau scan</a>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a class="btn btn-outline" href="{{ path('app_historique') }}">Voir l'historique</a>
+            {% if scan.invitation %}
+                <a class="btn btn-outline" href="{{ path('app_invitation_show', {id: scan.invitation.id}) }}">Fiche invitation</a>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

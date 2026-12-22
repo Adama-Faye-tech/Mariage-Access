@@ -1,0 +1,10 @@
+twig:
+    file_name_pattern: '*.twig'
+    globals:
+        event_name: '%app.event_name%'
+        event_date: '%app.event_date%'
+        event_location: '%app.event_location%'
+
+when@test:
+    twig:
+        strict_variables: true

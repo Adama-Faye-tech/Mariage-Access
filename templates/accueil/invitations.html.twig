@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Invitations | Mariage Access{% endblock %}
+
+{% block body %}
+<div class="eyebrow">Registre des invités</div>
+<h1>Invitations</h1>
+<p class="subtitle">Retrouve les invitations et leur état de contrôle.</p>
+
+<div class="card" style="margin:25px 0">
+    <h3>Nouvelle invitation</h3>
+    <p>Le formulaire de création et la génération automatique des QR codes seront ajoutés à la prochaine étape.</p>
+    <span class="badge warning">Fonctionnalité en préparation</span>
+</div>
+
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr>
+            <th>Invité</th>
+            <th>Téléphone</th>
+            <th>Table</th>
+            <th>Statut</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for invitation in invitations %}
+        <tr>
+            <td><strong>{{ invitation.nom }}</strong></td>
+            <td>{{ invitation.telephone }}</td>
+            <td>{{ invitation.table }}</td>
+            <td>
+                {% if invitation.statut == 'UTILISEE' %}
+                    <span class="badge success">Utilisée</span>
+                {% else %}
+                    <span class="badge warning">En attente</span>
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

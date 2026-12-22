@@ -1,0 +1,93 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Accueil | Mariage Access — {{ event_name }}{% endblock %}
+
+{% block body %}
+<section class="hero" style="text-align: left;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 2.5rem; align-items: center;">
+        <div>
+            <div style="font-size: 1.5rem; color: var(--burgundy); margin-bottom: 0.5rem;" dir="rtl" lang="ar">
+                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+            </div>
+            <div class="eyebrow" style="color: var(--burgundy);">Déjeuner de mariage</div>
+            <h1 style="color: var(--burgundy); font-style: italic; font-weight: 500; margin: 0.35rem 0 0.75rem;">
+                Mr &amp; Mrs Fall
+            </h1>
+            <p class="subtitle" style="margin: 0 0 1.25rem;">
+                ont le plaisir de vous convier à leur déjeuner de mariage — plateforme officielle
+                de gestion des invitations et de contrôle d'accès par QR code individuel.
+            </p>
+
+            <div style="display:grid; gap:0.65rem; margin-bottom: 1.6rem; font-size: 0.96rem; color: var(--dark);">
+                <div><strong style="color: var(--gold-dark);">Date :</strong> Le 25 décembre 2026 <em>(in shaa Allah)</em></div>
+                <div><strong style="color: var(--gold-dark);">Heure :</strong> À partir de 13h</div>
+                <div><strong style="color: var(--gold-dark);">Lieu :</strong> Salle ERNAM, Yoff <em>(En face Hypermarché Exclusif Yoff)</em></div>
+            </div>
+
+            <p style="font-family: var(--font-serif); font-style: italic; color: var(--dark-soft); font-size: 0.95rem; border-left: 3px solid var(--gold); padding-left: 0.9rem; margin-bottom: 1.75rem;">
+                « Qu’Allah bénisse cette union, y mette Sa barakah et nous rassemble dans le bien. Amine. »
+            </p>
+
+            <div class="hero-actions" style="justify-content: flex-start;">
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a class="btn btn-gold btn-lg" style="background: var(--burgundy); border-color: var(--burgundy);" href="{{ path('app_dashboard') }}">Ouvrir le tableau de bord</a>
+                    <a class="btn btn-outline btn-lg" href="{{ path('app_scanner') }}">Ouvrir le scanner QR</a>
+                {% elseif is_granted('ROLE_AGENT') %}
+                    <a class="btn btn-gold btn-lg" style="background: var(--burgundy); border-color: var(--burgundy);" href="{{ path('app_scanner') }}">Accéder au scanner QR</a>
+                {% else %}
+                    <a class="btn btn-gold btn-lg" style="background: var(--burgundy); border-color: var(--burgundy);" href="{{ path('app_login') }}">Se connecter</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div style="text-align: center;">
+            <img
+                src="{{ asset('images/faire-part-fall.jpg') }}"
+                alt="Faire-part officiel du mariage de Mr & Mrs Fall"
+                onerror="this.style.display='none'; document.getElementById('faire-part-fallback').style.display='block';"
+                style="width: min(360px, 100%); border-radius: 16px; border: 2px solid var(--gold); box-shadow: var(--shadow-lg);"
+            >
+            <div id="faire-part-fallback" class="invitation-card" style="display:none; margin: 0 auto;">
+                <div class="invitation-card-inner">
+                    <div style="color: var(--burgundy); font-size: 1.3rem;" dir="rtl" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+                    <div class="invitation-divider"></div>
+                    <h2 style="color: var(--burgundy); font-style: italic; text-transform: none; letter-spacing: 0.02em;">Mr &amp; Mrs Fall</h2>
+                    <div class="invitation-date">Le 25 décembre 2026 · 13h</div>
+                    <p class="invitation-message">Salle ERNAM, Yoff<br><em>(En face Hypermarché Exclusif Yoff)</em></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section style="margin-top: 2.25rem;">
+    <div class="grid-3">
+        <article class="card">
+            <div class="feature-icon" style="color: var(--burgundy);">◈</div>
+            <h3>Invitations uniques</h3>
+            <p>
+                Chaque invité dispose d'une invitation nominative associée à un jeton cryptographique aléatoire.
+                Seule l'empreinte SHA-256 est conservée dans la base de données MySQL.
+            </p>
+        </article>
+
+        <article class="card">
+            <div class="feature-icon" style="color: var(--burgundy);">▦</div>
+            <h3>Contrôle instantané</h3>
+            <p>
+                Les agents scannent directement depuis la caméra de leur smartphone.
+                Chaque validation est vérifiée en temps réel côté serveur avec protection anti-double entrée.
+            </p>
+        </article>
+
+        <article class="card">
+            <div class="feature-icon" style="color: var(--burgundy);">✦</div>
+            <h3>Cartes &amp; WhatsApp</h3>
+            <p>
+                Générez des cartes d'invitation assorties au faire-part officiel, téléchargeables en PNG,
+                imprimables et prêtes à être envoyées sur WhatsApp.
+            </p>
+        </article>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+.git
+.env.local
+.env.*.local
+/vendor
+/var/cache/*
+/var/log/*
+/var/qrcodes/*
+/public/assets
+/tests
+/.phpunit.cache
+phpunit.xml

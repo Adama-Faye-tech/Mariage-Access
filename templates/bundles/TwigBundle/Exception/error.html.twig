@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Erreur serveur | Mariage Access{% endblock %}
+
+{% block container_class %}container-narrow{% endblock %}
+
+{% block body %}
+<div class="card empty-state" style="padding: 3.5rem 2rem;">
+    <div class="eyebrow">Incident technique</div>
+    <h1>Une erreur est survenue</h1>
+    <p class="subtitle" style="margin: 0.5rem auto 1.5rem;">
+        Le service a rencontré un problème temporaire. Veuillez réessayer dans quelques instants.
+    </p>
+    <a class="btn btn-gold" href="{{ path('app_accueil') }}">Retour à l'accueil</a>
+</div>
+{% endblock %}

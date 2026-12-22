@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Accès refusé | Mariage Access{% endblock %}
+
+{% block container_class %}container-narrow{% endblock %}
+
+{% block body %}
+<div class="card empty-state" style="padding: 3.5rem 2rem;">
+    <div class="eyebrow">Erreur 403</div>
+    <h1>Accès non autorisé</h1>
+    <p class="subtitle" style="margin: 0.5rem auto 1.5rem;">
+        Vous n'avez pas les autorisations nécessaires pour accéder à cette page.
+    </p>
+    <div class="btn-group" style="justify-content:center;">
+        {% if is_granted('ROLE_AGENT') %}
+            <a class="btn btn-gold" href="{{ path('app_scanner') }}">Retour au scanner QR</a>
+        {% else %}
+            <a class="btn btn-gold" href="{{ path('app_accueil') }}">Retour à l'accueil</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

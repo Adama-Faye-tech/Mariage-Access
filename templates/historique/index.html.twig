@@ -1,0 +1,101 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Historique des scans | Mariage Access{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Journal des contrôles</div>
+        <h1>Historique des entrées</h1>
+        <p class="subtitle">
+            {{ scanStats.total }} scan(s) au total &middot;
+            <strong style="color: var(--green);">{{ scanStats.valides }} validé(s)</strong> &middot;
+            <strong style="color: var(--amber);">{{ scanStats.deja_utilisees }} déjà utilisé(s)</strong> &middot;
+            <strong style="color: var(--red);">{{ scanStats.refuses }} refusé(s)</strong>.
+        </p>
+    </div>
+    <a class="btn btn-outline" href="{{ path('app_dashboard') }}">← Tableau de bord</a>
+</div>
+
+<form method="get" action="{{ path('app_historique') }}" class="filter-bar">
+    <input type="search" name="q" value="{{ q }}" placeholder="Rechercher un invité, une référence ou un agent...">
+    <select name="resultat">
+        <option value="">Tous les résultats</option>
+        {% for r in resultats %}
+            <option value="{{ r.value }}" {{ resultatFilter == r.value ? 'selected' }}>{{ r.label }}</option>
+        {% endfor %}
+    </select>
+    <select name="agent">
+        <option value="0">Tous les agents</option>
+        {% for u in utilisateurs %}
+            <option value="{{ u.id }}" {{ agentFilter == u.id ? 'selected' }}>{{ u.nom }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn">Filtrer</button>
+    {% if q != '' or resultatFilter != '' or agentFilter > 0 %}
+        <a class="btn btn-outline" href="{{ path('app_historique') }}">Réinitialiser</a>
+    {% endif %}
+</form>
+
+{% if historique is empty %}
+    <div class="card empty-state">
+        <h3>Aucun contrôle enregistré</h3>
+        <p>Dès qu'un agent scannera un QR code, le détail apparaîtra ici en temps réel.</p>
+    </div>
+{% else %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date &amp; heure</th>
+                    <th>Invité</th>
+                    <th>Agent</th>
+                    <th>Résultat</th>
+                    <th>Détail</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for scan in historique %}
+                    <tr>
+                        <td>{{ scan.scannedAt|date('d/m/Y H:i:s') }}</td>
+                        <td>
+                            {% if scan.invitation %}
+                                <a href="{{ path('app_invitation_show', {id: scan.invitation.id}) }}" style="font-weight:600;">
+                                    {{ scan.invitation.nomInvite }}
+                                </a>
+                                <div class="form-help">{{ scan.invitation.codePublic }}</div>
+                            {% else %}
+                                <strong>Code inconnu</strong>
+                            {% endif %}
+                        </td>
+                        <td>{{ scan.agent ? scan.agent.nom : '—' }}</td>
+                        <td><span class="badge {{ scan.resultat.badgeClass }}">{{ scan.resultat.label }}</span></td>
+                        <td>
+                            <div>{{ scan.message }}</div>
+                            <a href="{{ path('app_scanner_resultat', {id: scan.id}) }}" class="form-help" style="color:var(--gold-dark); text-decoration:underline;">Voir la fiche →</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pages > 1 %}
+        <nav class="pagination" aria-label="Pagination de l'historique">
+            {% if page > 1 %}
+                <a href="{{ path('app_historique', {page: page - 1, q: q, resultat: resultatFilter, agent: agentFilter}) }}">← Précédent</a>
+            {% endif %}
+            {% for p in 1..pages %}
+                {% if p == page %}
+                    <span class="current">{{ p }}</span>
+                {% else %}
+                    <a href="{{ path('app_historique', {page: p, q: q, resultat: resultatFilter, agent: agentFilter}) }}">{{ p }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if page < pages %}
+                <a href="{{ path('app_historique', {page: page + 1, q: q, resultat: resultatFilter, agent: agentFilter}) }}">Suivant →</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endif %}
+{% endblock %}

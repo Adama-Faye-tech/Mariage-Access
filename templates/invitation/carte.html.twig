@@ -1,0 +1,337 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Carte d'invitation — {{ invitation.nomInvite }} | Mariage Access{% endblock %}
+
+{% block body %}
+<div class="page-header no-print">
+    <div>
+        <div class="eyebrow" style="color: var(--burgundy);">Carte d'invitation officielle</div>
+        <h1>{{ invitation.nomInvite }}</h1>
+        <p class="subtitle">Assortie au visuel officiel de Mr &amp; Mrs Fall. Téléchargez la carte en PNG ou partagez-la via WhatsApp.</p>
+    </div>
+    <a class="btn btn-outline" href="{{ path('app_invitation_show', {id: invitation.id}) }}">← Retour au détail</a>
+</div>
+
+<div class="invitation-card-stage">
+    <article
+        class="invitation-card"
+        id="invitation-card-dom"
+        style="width: min(490px, 100%); background: radial-gradient(circle at top center, #fffaf3 0%, #f7e9d6 100%); border: 2px solid #a97c2f; border-radius: 22px; padding: 2.2rem 1.8rem;"
+    >
+        <div style="border: 1.5px solid #c39a4b; border-radius: 220px 220px 10px 10px; padding: 2.2rem 1.4rem 1.6rem; position: relative; z-index: 1; background: rgba(255,250,243,0.72);">
+            <div style="font-size: 1.4rem; color: #7a131b; margin-bottom: 0.4rem;" dir="rtl" lang="ar">
+                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+            </div>
+            <div class="invitation-divider" style="background: #a97c2f; width: 78px; margin: 0.6rem auto 0.9rem;"></div>
+
+            <h2 style="font-family: Georgia, serif; font-style: italic; font-weight: 500; font-size: 2.35rem; color: #7a131b; letter-spacing: 0.01em; text-transform: none; margin: 0.25rem 0;">
+                Mr &amp; Mrs Fall
+            </h2>
+            <p style="font-family: Georgia, serif; font-size: 1rem; color: #3a2b1e; margin: 0.45rem 0 0.9rem;">
+                ont le plaisir de vous convier<br>
+                à leur <em style="color: #7a131b; font-size: 1.15rem;">déjeuner de mariage</em>
+            </p>
+
+            <div class="invitation-divider" style="background: #a97c2f; width: 58px; margin: 0.7rem auto 0.9rem;"></div>
+
+            <div style="font-size: 0.92rem; color: #7a131b; font-weight: 600; line-height: 1.65; margin-bottom: 0.85rem;">
+                <div>📅 Le 25 décembre 2026 <span style="font-weight:400; color:#3a2b1e;">(in shaa Allah)</span></div>
+                <div>🕐 À partir de 13h</div>
+                <div>📍 Salle ERNAM, Yoff</div>
+                <div style="font-size: 0.8rem; font-style: italic; font-weight: 400; color: #4a372d;">(En face Hypermarché Exclusif Yoff)</div>
+            </div>
+
+            <div class="invitation-divider" style="background: rgba(169,124,47,0.65); width: 48px; margin: 0.8rem auto;"></div>
+
+            <div class="form-help" style="text-transform:uppercase; letter-spacing:0.14em; color:#845e1e;">Invitation personnelle</div>
+            <div class="invitation-guest" style="color: #2c1f19; margin: 0.2rem 0;">{{ invitation.nomInvite }}</div>
+            {% if invitation.tableLabel %}
+                <div class="invitation-table" style="color: #7a131b; margin-bottom: 0.45rem;">{{ invitation.tableLabel }}</div>
+            {% endif %}
+
+            {% if hasQrFile %}
+                <div class="invitation-qr-box" style="border-color: #a97c2f; margin: 0.75rem auto 0.55rem;">
+                    <img id="card-qr-img" src="{{ path('app_invitation_qr', {id: invitation.id}) }}" alt="QR code personnel de {{ invitation.nomInvite }}">
+                </div>
+            {% else %}
+                <div class="alert alert-warning" style="justify-content:center;">QR code indisponible</div>
+            {% endif %}
+
+            <div class="invitation-footer-note" style="color: #6e5e54;">
+                Réf. {{ invitation.codePublic }} &middot; Une invitation, une entrée
+            </div>
+
+            <p style="font-family: Georgia, serif; font-style: italic; font-size: 0.82rem; color: #3a2b1e; line-height: 1.5; margin: 0.85rem auto 0; max-width: 310px;">
+                Qu’Allah bénisse cette union, y mette Sa barakah et nous rassemble dans le bien. Amine.
+            </p>
+        </div>
+    </article>
+
+    <div class="btn-group no-print" style="justify-content: center;">
+        {% if hasQrFile %}
+            <button type="button" class="btn btn-gold btn-lg" id="btn-download-card" style="background: var(--burgundy); border-color: var(--burgundy);">
+                Télécharger la carte (PNG)
+            </button>
+            <a class="btn btn-outline" href="{{ path('app_invitation_qr_download', {id: invitation.id}) }}">
+                QR seul ({{ qrExtension|upper }})
+            </a>
+        {% endif %}
+        <button type="button" class="btn btn-outline" onclick="window.print()">
+            Imprimer / PDF
+        </button>
+        <a class="btn btn-whatsapp btn-lg" id="btn-whatsapp-share" href="{{ whatsappUrl }}" target="_blank" rel="noopener noreferrer">
+            Partager sur WhatsApp
+        </a>
+    </div>
+
+    <div class="card no-print" style="width: min(560px, 100%);">
+        <h3 style="margin-bottom:0.4rem;">Message WhatsApp prêt à envoyer</h3>
+        <pre style="white-space: pre-wrap; font-family: inherit; font-size: 0.86rem; color: var(--muted); background: var(--bg); padding: 0.9rem; border-radius: 8px; border: 1px solid var(--border); margin: 0 0 0.75rem;">{{ whatsappMessage }}</pre>
+        <p class="form-help" style="margin:0;">
+            Astuce : sur smartphone, le bouton <strong>Partager sur WhatsApp</strong> joint directement l'image PNG de la carte. Sur ordinateur, téléchargez d'abord la carte PNG puis glissez-la dans WhatsApp Web.
+        </p>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+{% if hasQrFile %}
+<script>
+    (() => {
+        const guestName = {{ invitation.nomInvite|json_encode|raw }};
+        const tableLabel = {{ (invitation.tableLabel ?? '')|json_encode|raw }};
+        const codePublic = {{ invitation.codePublic|json_encode|raw }};
+        const qrSrc = {{ path('app_invitation_qr', {id: invitation.id})|json_encode|raw }};
+        const whatsappText = {{ whatsappMessage|json_encode|raw }};
+
+        async function renderCardCanvas() {
+            const w = 960;
+            const h = 1480;
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+
+            // Fond ivoire / crème assorti au faire-part
+            const grad = ctx.createRadialGradient(w / 2, h * 0.25, 80, w / 2, h / 2, h * 0.85);
+            grad.addColorStop(0, '#fffaf3');
+            grad.addColorStop(1, '#f3e1ca');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Drapé bordeaux décoratif haut gauche et bas droite
+            ctx.fillStyle = '#6e1018';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(250, 0);
+            ctx.quadraticCurveTo(100, 95, 0, 270);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.moveTo(w, h);
+            ctx.lineTo(w - 300, h);
+            ctx.quadraticCurveTo(w - 110, h - 105, w, h - 290);
+            ctx.closePath();
+            ctx.fill();
+
+            // Arche dorée façon faire-part
+            ctx.save();
+            ctx.strokeStyle = '#a97c2f';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(64, h - 64);
+            ctx.lineTo(64, 420);
+            ctx.arc(w / 2, 420, (w - 128) / 2, Math.PI, 0, false);
+            ctx.lineTo(w - 64, h - 64);
+            ctx.closePath();
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(169, 124, 47, 0.45)';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(80, h - 80);
+            ctx.lineTo(80, 420);
+            ctx.arc(w / 2, 420, (w - 160) / 2, Math.PI, 0, false);
+            ctx.lineTo(w - 80, h - 80);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            // Basmala
+            ctx.fillStyle = '#7a131b';
+            ctx.font = 'bold 34px Georgia, serif';
+            ctx.fillText('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', w / 2, 165);
+
+            // Séparateur doré
+            ctx.fillStyle = '#a97c2f';
+            ctx.fillRect(w / 2 - 100, 212, 200, 2);
+
+            // Titre
+            ctx.fillStyle = '#7a131b';
+            ctx.font = 'italic 82px Georgia, serif';
+            ctx.fillText('Mr & Mrs Fall', w / 2, 295);
+
+            // Sous-titre
+            ctx.fillStyle = '#3a2b1e';
+            ctx.font = '32px Georgia, serif';
+            ctx.fillText('ont le plaisir de vous convier', w / 2, 370);
+            ctx.fillStyle = '#7a131b';
+            ctx.font = 'italic 36px Georgia, serif';
+            ctx.fillText('à leur déjeuner de mariage', w / 2, 418);
+
+            // Séparateur
+            ctx.fillStyle = '#a97c2f';
+            ctx.fillRect(w / 2 - 80, 466, 160, 2);
+
+            // Détails Date / Heure / Lieu
+            ctx.fillStyle = '#7a131b';
+            ctx.font = 'bold 32px Georgia, serif';
+            ctx.fillText('Le 25 décembre 2026', w / 2, 520);
+            ctx.fillStyle = '#3a2b1e';
+            ctx.font = '24px Georgia, serif';
+            ctx.fillText('in shaa Allah  •  À partir de 13h', w / 2, 560);
+
+            ctx.fillStyle = '#7a131b';
+            ctx.font = 'bold 30px Georgia, serif';
+            ctx.fillText('Salle ERNAM, Yoff', w / 2, 612);
+            ctx.fillStyle = '#4a372d';
+            ctx.font = 'italic 22px Georgia, serif';
+            ctx.fillText('(En face Hypermarché Exclusif Yoff)', w / 2, 650);
+
+            // Ligne séparatrice
+            ctx.fillStyle = 'rgba(169, 124, 47, 0.7)';
+            ctx.fillRect(w / 2 - 65, 690, 130, 2);
+
+            // Invité
+            ctx.fillStyle = '#845e1e';
+            ctx.font = 'bold 18px Arial, sans-serif';
+            ctx.fillText('INVITATION PERSONNELLE', w / 2, 730);
+
+            ctx.fillStyle = '#2c1f19';
+            ctx.font = 'bold 46px Georgia, serif';
+            wrapCenteredText(ctx, guestName, w / 2, 785, w - 210, 52);
+
+            let qrTop = guestName.length > 25 ? 895 : 855;
+            if (tableLabel) {
+                ctx.fillStyle = '#7a131b';
+                ctx.font = 'bold 22px Arial, sans-serif';
+                ctx.fillText(tableLabel.toUpperCase(), w / 2, qrTop - 10);
+                qrTop += 26;
+            }
+
+            // QR Code encadré
+            const qrSize = 330;
+            const qrX = (w - qrSize) / 2;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(qrX - 18, qrTop, qrSize + 36, qrSize + 36);
+            ctx.strokeStyle = '#a97c2f';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(qrX - 18, qrTop, qrSize + 36, qrSize + 36);
+
+            const img = await loadImage(qrSrc);
+            ctx.drawImage(img, qrX, qrTop + 18, qrSize, qrSize);
+
+            // Référence
+            const refY = qrTop + qrSize + 72;
+            ctx.fillStyle = '#6e5e54';
+            ctx.font = 'bold 18px Arial, sans-serif';
+            ctx.fillText('RÉF. ' + codePublic + '  •  UNE INVITATION, UNE ENTRÉE', w / 2, refY);
+
+            // Bénédiction
+            ctx.fillStyle = '#3a2b1e';
+            ctx.font = 'italic 23px Georgia, serif';
+            wrapCenteredText(
+                ctx,
+                "Qu’Allah bénisse cette union, y mette Sa barakah et nous rassemble dans le bien. Amine.",
+                w / 2,
+                refY + 52,
+                w - 250,
+                33
+            );
+
+            return canvas;
+        }
+
+        function wrapCenteredText(ctx, text, x, y, maxWidth, lineHeight) {
+            const words = text.split(/\s+/);
+            let line = '';
+            let currY = y;
+            for (const word of words) {
+                const test = line ? line + ' ' + word : word;
+                if (ctx.measureText(test).width > maxWidth && line) {
+                    ctx.fillText(line, x, currY);
+                    line = word;
+                    currY += lineHeight;
+                } else {
+                    line = test;
+                }
+            }
+            if (line) {
+                ctx.fillText(line, x, currY);
+            }
+        }
+
+        function loadImage(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = reject;
+                img.src = src;
+            });
+        }
+
+        const btnDownload = document.getElementById('btn-download-card');
+        if (btnDownload) {
+            btnDownload.addEventListener('click', async () => {
+                btnDownload.disabled = true;
+                const oldLabel = btnDownload.textContent;
+                btnDownload.textContent = 'Génération en cours…';
+                try {
+                    const canvas = await renderCardCanvas();
+                    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'carte-mariage-fall-' + codePublic.toLowerCase() + '.png';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                } catch (e) {
+                    alert("Impossible de générer l'image PNG. Utilisez le bouton Imprimer / PDF.");
+                } finally {
+                    btnDownload.disabled = false;
+                    btnDownload.textContent = oldLabel;
+                }
+            });
+        }
+
+        const btnWhatsapp = document.getElementById('btn-whatsapp-share');
+        if (btnWhatsapp && navigator.canShare) {
+            btnWhatsapp.addEventListener('click', async (event) => {
+                try {
+                    const canvas = await renderCardCanvas();
+                    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+                    const file = new File([blob], 'carte-mariage-fall-' + codePublic.toLowerCase() + '.png', { type: 'image/png' });
+                    if (navigator.canShare({ files: [file] })) {
+                        event.preventDefault();
+                        await navigator.share({
+                            title: 'Invitation Mariage Mr & Mrs Fall',
+                            text: whatsappText,
+                            files: [file],
+                        });
+                    }
+                } catch (_) {
+                    // Fallback vers wa.me
+                }
+            });
+        }
+    })();
+</script>
+{% endif %}
+{% endblock %}

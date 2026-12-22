@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tableau de bord | Mariage Access{% endblock %}
+
+{% block body %}
+<div class="eyebrow">Administration</div>
+<h1>Tableau de bord</h1>
+<p class="subtitle">Vue d'ensemble du registre des invitations de Mr & Mrs Fall.</p>
+
+<section class="stats">
+    <div class="stat">
+        <span>Total des invitations</span>
+        <strong>{{ total }}</strong>
+    </div>
+    <div class="stat">
+        <span>Entrées enregistrées</span>
+        <strong>{{ utilisees }}</strong>
+    </div>
+    <div class="stat">
+        <span>Invitations en attente</span>
+        <strong>{{ attente }}</strong>
+    </div>
+</section>
+
+<div class="card">
+    <h2>Dernières invitations</h2>
+    <p>Données de démonstration pour la première version.</p>
+    <a class="btn" href="{{ path('app_invitations') }}">Gérer les invitations</a>
+</div>
+{% endblock %}

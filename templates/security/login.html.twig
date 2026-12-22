@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion | Mariage Access{% endblock %}
+
+{% block body %}
+<div class="auth-wrap">
+    <div class="auth-card">
+        <div style="text-align: center; margin-bottom: 1.75rem;">
+            <div class="invitation-monogram" style="margin-bottom: 0.75rem;">M&amp;F</div>
+            <div class="eyebrow">Accès sécurisé</div>
+            <h1 style="font-size: 1.9rem; margin-bottom: 0.25rem;">Connexion</h1>
+            <p class="subtitle" style="font-size: 0.9rem; margin: 0 auto;">
+                Espace réservé à l'administrateur et aux agents de contrôle.
+            </p>
+        </div>
+
+        {% if error %}
+            <div class="alert alert-danger" style="margin-bottom: 1.25rem;" role="alert">
+                {{ error.messageKey|trans(error.messageData, 'security') }}
+            </div>
+        {% endif %}
+
+        <form method="post" action="{{ path('app_login') }}" class="form-grid">
+            <div class="form-group">
+                <label for="inputEmail">Adresse e-mail</label>
+                <input
+                    type="email"
+                    id="inputEmail"
+                    name="_username"
+                    value="{{ last_username }}"
+                    autocomplete="email"
+                    required
+                    autofocus
+                    placeholder="exemple@mariagefall.sn"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="inputPassword">Mot de passe</label>
+                <input
+                    type="password"
+                    id="inputPassword"
+                    name="_password"
+                    autocomplete="current-password"
+                    required
+                    placeholder="Votre mot de passe"
+                >
+            </div>
+
+            <label class="checkbox-row" style="font-weight: 400; font-size: 0.86rem; color: var(--muted);">
+                <input type="checkbox" name="_remember_me" value="on">
+                <span>Rester connecté sur cet appareil (12h)</span>
+            </label>
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+            <button class="btn btn-gold btn-lg" type="submit" style="width: 100%; margin-top: 0.25rem;">
+                Se connecter
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

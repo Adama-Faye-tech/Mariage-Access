@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+parameters:
+    app.qr_storage_dir: '%kernel.project_dir%/var/qrcodes'
+    app.event_name: '%env(string:APP_EVENT_NAME)%'
+    app.event_date: '%env(string:APP_EVENT_DATE)%'
+    app.event_location: '%env(string:APP_EVENT_LOCATION)%'
+    app.force_https: '%env(bool:APP_FORCE_HTTPS)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            string $qrStorageDir: '%app.qr_storage_dir%'
+            bool $forceHttps: '%app.force_https%'
+            string $projectDir: '%kernel.project_dir%'
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Data/'
+            - '../src/DependencyInjection/'
+            - '../src/Entity/'
+            - '../src/Enum/'
+            - '../src/Kernel.php'

@@ -1,0 +1,130 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Invitations | Mariage Access{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Registre des invités</div>
+        <h1>Invitations</h1>
+        <p class="subtitle">{{ stats.total }} invitation(s) · {{ stats.utilisees }} utilisée(s) · {{ stats.attente }} en attente · {{ stats.revoquees }} révoquée(s).</p>
+    </div>
+    <div class="btn-group">
+        <a class="btn btn-outline" href="{{ path('app_invitation_import') }}">Importer Excel</a>
+        <a class="btn btn-gold" href="{{ path('app_invitation_new') }}">+ Nouvelle invitation</a>
+    </div>
+</div>
+
+<form method="get" action="{{ path('app_invitations') }}" class="filter-bar">
+    <input
+        type="search"
+        name="q"
+        value="{{ q }}"
+        placeholder="Rechercher par nom, téléphone, table ou référence..."
+        aria-label="Rechercher une invitation"
+    >
+    <select name="statut" aria-label="Filtrer par statut">
+        <option value="">Tous les statuts</option>
+        {% for s in statuts %}
+            <option value="{{ s.value }}" {{ statutFilter == s.value ? 'selected' }}>{{ s.label }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="btn">Filtrer</button>
+    {% if q != '' or statutFilter != '' %}
+        <a href="{{ path('app_invitations') }}" class="btn btn-outline">Réinitialiser</a>
+    {% endif %}
+</form>
+
+{% if invitations is empty %}
+    <div class="card empty-state">
+        <h3>Aucune invitation trouvée</h3>
+        <p>
+            {% if q != '' or statutFilter != '' %}
+                Aucun invité ne correspond à votre recherche actuelle.
+            {% else %}
+                Commencez par créer une invitation pour générer automatiquement un QR code sécurisé.
+            {% endif %}
+        </p>
+        <a class="btn btn-gold" href="{{ path('app_invitation_new') }}">+ Créer une invitation</a>
+    </div>
+{% else %}
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>QR Code</th>
+                    <th>Invité</th>
+                    <th>Téléphone</th>
+                    <th>Table</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invitation in invitations %}
+                    <tr>
+                        <td style="width: 78px;">
+                            {% if invitation.qrFilename %}
+                                <a href="{{ path('app_invitation_carte', {id: invitation.id}) }}" title="Voir la carte et le QR code de {{ invitation.nomInvite }}">
+                                    <img
+                                        src="{{ path('app_invitation_qr', {id: invitation.id}) }}"
+                                        alt="QR {{ invitation.codePublic }}"
+                                        loading="lazy"
+                                        style="width:58px; height:58px; object-fit:contain; border:1px solid var(--border-strong); border-radius:6px; background:#fff; padding:2px; display:block;"
+                                    >
+                                </a>
+                            {% else %}
+                                <span class="form-help">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ path('app_invitation_show', {id: invitation.id}) }}" style="font-weight: 600;">
+                                {{ invitation.nomInvite }}
+                            </a>
+                            <div class="form-help"><span class="code-chip" style="font-size:0.72rem;">{{ invitation.codePublic }}</span></div>
+                            {% if invitation.usedAt %}
+                                <div class="form-help">Entrée : {{ invitation.usedAt|date('d/m/Y H:i') }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ invitation.telephone ?? '—' }}</td>
+                        <td>{{ invitation.tableLabel ?? '—' }}</td>
+                        <td>
+                            <span class="badge {{ invitation.statut.badgeClass }}">
+                                {{ invitation.statut.label }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a class="btn btn-gold btn-sm" href="{{ path('app_invitation_carte', {id: invitation.id}) }}">Carte / WhatsApp</a>
+                                {% if invitation.qrFilename %}
+                                    <a class="btn btn-outline btn-sm" href="{{ path('app_invitation_qr_download', {id: invitation.id}) }}">QR</a>
+                                {% endif %}
+                                <a class="btn btn-outline btn-sm" href="{{ path('app_invitation_show', {id: invitation.id}) }}">Détail</a>
+                                <a class="btn btn-outline btn-sm" href="{{ path('app_invitation_edit', {id: invitation.id}) }}">Modifier</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pages > 1 %}
+        <nav class="pagination" aria-label="Pagination des invitations">
+            {% if page > 1 %}
+                <a href="{{ path('app_invitations', {page: page - 1, q: q, statut: statutFilter}) }}">← Précédent</a>
+            {% endif %}
+            {% for p in 1..pages %}
+                {% if p == page %}
+                    <span class="current">{{ p }}</span>
+                {% else %}
+                    <a href="{{ path('app_invitations', {page: p, q: q, statut: statutFilter}) }}">{{ p }}</a>
+                {% endif %}
+            {% endfor %}
+            {% if page < pages %}
+                <a href="{{ path('app_invitations', {page: page + 1, q: q, statut: statutFilter}) }}">Suivant →</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Scanner QR | Mariage Access{% endblock %}
+
+{% block body %}
+<div class="eyebrow">Contrôle d'accès</div>
+<h1>Scanner une invitation</h1>
+<p class="subtitle">Le scanner permettra de vérifier les QR codes des invités le jour du mariage.</p>
+
+<div class="scanner-box">
+    <div class="scanner-icon">▦</div>
+    <h2>Zone de lecture QR</h2>
+    <p class="subtitle" style="margin:15px auto">
+        Le lecteur de caméra sera intégré dans cette zone.
+        Une connexion internet sera nécessaire pour vérifier le code auprès du serveur.
+    </p>
+    <span class="badge warning">Scanner en préparation</span>
+</div>
+
+<div class="card">
+    <h3>Règle de contrôle</h3>
+    <p>Un QR code valide est accepté une seule fois. Un code inconnu, annulé ou déjà utilisé est refusé.</p>
+</div>
+{% endblock %}

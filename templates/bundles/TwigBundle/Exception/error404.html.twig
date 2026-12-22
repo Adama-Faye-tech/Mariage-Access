@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Page introuvable | Mariage Access{% endblock %}
+
+{% block container_class %}container-narrow{% endblock %}
+
+{% block body %}
+<div class="card empty-state" style="padding: 3.5rem 2rem;">
+    <div class="eyebrow">Erreur 404</div>
+    <h1>Page introuvable</h1>
+    <p class="subtitle" style="margin: 0.5rem auto 1.5rem;">
+        La page ou l'invitation demandée n'existe pas ou a été déplacée.
+    </p>
+    <a class="btn btn-gold" href="{{ path('app_accueil') }}">Retour à l'accueil</a>
+</div>
+{% endblock %}

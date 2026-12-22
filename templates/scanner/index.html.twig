@@ -1,0 +1,317 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Scanner QR | Mariage Access{% endblock %}
+
+{% block body %}
+<div class="scanner-shell">
+    <div style="text-align:center;">
+        <div class="eyebrow">Contrôle d'accès</div>
+        <h1 style="font-size: clamp(1.7rem, 4vw, 2.3rem);">Scanner une invitation</h1>
+        <p class="subtitle" style="margin: 0.35rem auto 0;">
+            Présentez le QR code de l'invité devant la caméra. Validation sécurisée côté serveur en temps réel.
+        </p>
+    </div>
+
+    <div id="scan-result-box" class="scanner-result" style="display:none;" role="status" aria-live="assertive"></div>
+
+    <div class="scanner-viewport">
+        <div id="qr-reader"></div>
+        <div class="scanner-placeholder" id="scanner-placeholder">
+            <div class="scanner-icon">▦</div>
+            <h3 style="color:#fff; margin-bottom:0.4rem;">Caméra prête</h3>
+            <p style="color:#d8cfc0; font-size:0.9rem; margin:0;">
+                Appuyez sur « Démarrer la caméra » et autorisez l'accès sur votre smartphone.
+            </p>
+        </div>
+    </div>
+
+    <div class="scanner-controls">
+        <button type="button" class="btn btn-gold btn-lg" id="btn-start-scan">Démarrer la caméra</button>
+        <button type="button" class="btn btn-outline" id="btn-stop-scan" style="display:none;">Arrêter</button>
+        <button type="button" class="btn btn-outline" id="btn-switch-camera" style="display:none;">Changer caméra</button>
+    </div>
+
+    <div class="alert alert-warning" id="https-warning" style="display:none;">
+        L'accès caméra sur smartphone nécessite une connexion <strong>HTTPS</strong> (ou <code>localhost</code> sur ordinateur).
+        En cas d'absence de caméra, utilisez la vérification manuelle ci-dessous.
+    </div>
+
+    <section class="card">
+        <h3 style="margin-bottom:0.35rem;">Vérification manuelle (secours)</h3>
+        <p class="form-help" style="margin-bottom:0.75rem;">
+            Utile si l'écran de l'invité est fissuré ou pour tester la validation sur ordinateur.
+        </p>
+        <form id="manual-scan-form" style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+            <input type="text" id="manual-token-input" placeholder="Coller le jeton QR..." style="flex:1; min-width:200px;" autocomplete="off">
+            <button type="submit" class="btn">Vérifier</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h3 style="margin:0;">Mes derniers scans</h3>
+            <span class="form-help">Agent : {{ app.user.nom }}</span>
+        </div>
+        <div id="recent-scans-list">
+            {% if recentScans is empty %}
+                <p class="form-help" style="margin:0;">Aucun contrôle effectué lors de cette session.</p>
+            {% else %}
+                <div class="table-wrap" style="box-shadow:none;">
+                    <table style="min-width:100%;">
+                        <thead>
+                            <tr>
+                                <th>Invité</th>
+                                <th>Heure</th>
+                                <th>Résultat</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for scan in recentScans %}
+                                <tr>
+                                    <td><strong>{{ scan.invitation ? scan.invitation.nomInvite : 'QR inconnu' }}</strong></td>
+                                    <td>{{ scan.scannedAt|date('H:i:s') }}</td>
+                                    <td>
+                                        <a href="{{ path('app_scanner_resultat', {id: scan.id}) }}" class="badge {{ scan.resultat.badgeClass }}">
+                                            {{ scan.resultat.label }}
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" crossorigin="anonymous"></script>
+<script>
+    (() => {
+        const verifyUrl = {{ path('app_scanner_verify')|json_encode|raw }};
+        const csrfToken = {{ csrf_token('qr_scan')|json_encode|raw }};
+
+        const btnStart = document.getElementById('btn-start-scan');
+        const btnStop = document.getElementById('btn-stop-scan');
+        const btnSwitch = document.getElementById('btn-switch-camera');
+        const placeholder = document.getElementById('scanner-placeholder');
+        const resultBox = document.getElementById('scan-result-box');
+        const httpsWarning = document.getElementById('https-warning');
+        const manualForm = document.getElementById('manual-scan-form');
+        const manualInput = document.getElementById('manual-token-input');
+
+        let html5QrCode = null;
+        let isScanning = false;
+        let isVerifying = false;
+        let lastToken = '';
+        let lastScanTime = 0;
+        let cameras = [];
+        let currentCameraIndex = 0;
+
+        const isSecureOrigin = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
+        if (!isSecureOrigin) {
+            httpsWarning.style.display = 'flex';
+        }
+
+        function playTone(allowed) {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = allowed ? 'sine' : 'square';
+                osc.frequency.value = allowed ? 880 : 220;
+                gain.gain.setValueAtTime(0.14, ctx.currentTime);
+                osc.start();
+                osc.stop(ctx.currentTime + (allowed ? 0.18 : 0.35));
+            } catch (_) {}
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML;
+        }
+
+        function showResult(data) {
+            resultBox.style.display = 'block';
+            resultBox.className = 'scanner-result ';
+
+            if (data.allowed) {
+                resultBox.className += 'result-valide';
+                if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+                playTone(true);
+            } else if (data.resultat === 'DEJA_UTILISEE') {
+                resultBox.className += 'result-deja';
+                if (navigator.vibrate) navigator.vibrate([250, 80, 250]);
+                playTone(false);
+            } else {
+                resultBox.className += 'result-refuse';
+                if (navigator.vibrate) navigator.vibrate([400]);
+                playTone(false);
+            }
+
+            const icon = data.allowed ? '✓' : '✕';
+            const guestHtml = data.invite
+                ? `<div class="scanner-result-guest">${escapeHtml(data.invite)}</div>`
+                : '';
+            const metaParts = [];
+            if (data.table) metaParts.push(escapeHtml(data.table));
+            if (data.code_public) metaParts.push(escapeHtml(data.code_public));
+            const metaHtml = metaParts.length
+                ? `<div style="font-size:0.86rem; font-weight:600; color:var(--dark-soft); margin-bottom:0.4rem;">${metaParts.join(' · ')}</div>`
+                : '';
+            const detailLink = data.result_url
+                ? `<div style="margin-top:0.85rem;"><a href="${escapeHtml(data.result_url)}" class="btn btn-outline btn-sm">Ouvrir la fiche du scan</a></div>`
+                : '';
+
+            resultBox.innerHTML = `
+                <div style="font-size:2.4rem; line-height:1; margin-bottom:0.35rem;">${icon}</div>
+                <h2>${escapeHtml(data.label)} — ${escapeHtml(data.decision)}</h2>
+                ${guestHtml}
+                ${metaHtml}
+                <p style="margin:0.3rem 0 0; font-size:0.92rem;">${escapeHtml(data.message)}</p>
+                <div style="font-size:0.78rem; opacity:0.8; margin-top:0.4rem;">Contrôlé à ${escapeHtml(data.scanned_at)}</div>
+                ${detailLink}
+            `;
+
+            resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function showError(msg) {
+            resultBox.style.display = 'block';
+            resultBox.className = 'scanner-result result-refuse';
+            resultBox.innerHTML = `<h2>Erreur</h2><p style="margin:0;">${escapeHtml(msg)}</p>`;
+        }
+
+        async function verifyToken(token) {
+            const clean = (token || '').trim();
+            if (!clean) return;
+
+            const now = Date.now();
+            if (isVerifying) return;
+            if (clean === lastToken && (now - lastScanTime) < 3500) return;
+
+            isVerifying = true;
+            lastToken = clean;
+            lastScanTime = now;
+
+            try {
+                const response = await fetch(verifyUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                    },
+                    body: JSON.stringify({ token: clean }),
+                    credentials: 'same-origin',
+                });
+
+                const data = await response.json();
+                if (!response.ok || !data.ok) {
+                    showError(data.message || 'Vérification impossible pour le moment.');
+                    return;
+                }
+
+                showResult(data);
+            } catch (err) {
+                showError('Connexion serveur impossible. Vérifiez votre connexion Internet.');
+            } finally {
+                isVerifying = false;
+            }
+        }
+
+        async function startCamera(cameraIdOrConfig) {
+            if (typeof Html5Qrcode === 'undefined') {
+                showError('La bibliothèque de scan n\'a pas pu se charger. Vérifiez votre connexion Internet.');
+                return;
+            }
+
+            if (!html5QrCode) {
+                html5QrCode = new Html5Qrcode('qr-reader');
+            }
+
+            try {
+                placeholder.style.display = 'none';
+                await html5QrCode.start(
+                    cameraIdOrConfig,
+                    { fps: 10, qrbox: { width: 240, height: 240 }, aspectRatio: 1.0 },
+                    (decodedText) => verifyToken(decodedText),
+                    () => {}
+                );
+                isScanning = true;
+                btnStart.style.display = 'none';
+                btnStop.style.display = 'inline-flex';
+                if (cameras.length > 1) {
+                    btnSwitch.style.display = 'inline-flex';
+                }
+            } catch (err) {
+                placeholder.style.display = 'block';
+                showError('Accès caméra refusé ou indisponible. Autorisez la caméra dans les réglages du navigateur.');
+            }
+        }
+
+        async function stopCamera() {
+            if (html5QrCode && isScanning) {
+                try {
+                    await html5QrCode.stop();
+                } catch (_) {}
+            }
+            isScanning = false;
+            btnStart.style.display = 'inline-flex';
+            btnStop.style.display = 'none';
+            btnSwitch.style.display = 'none';
+            placeholder.style.display = 'block';
+        }
+
+        btnStart.addEventListener('click', async () => {
+            if (!isSecureOrigin) {
+                httpsWarning.style.display = 'flex';
+            }
+            try {
+                if (typeof Html5Qrcode !== 'undefined') {
+                    cameras = await Html5Qrcode.getCameras();
+                    const backIndex = cameras.findIndex(c => /back|rear|arrière|environment/i.test(c.label));
+                    currentCameraIndex = backIndex >= 0 ? backIndex : 0;
+                    if (cameras.length > 0) {
+                        await startCamera(cameras[currentCameraIndex].id);
+                        return;
+                    }
+                }
+                await startCamera({ facingMode: 'environment' });
+            } catch (_) {
+                await startCamera({ facingMode: 'environment' });
+            }
+        });
+
+        btnStop.addEventListener('click', stopCamera);
+
+        btnSwitch.addEventListener('click', async () => {
+            if (cameras.length < 2) return;
+            await stopCamera();
+            currentCameraIndex = (currentCameraIndex + 1) % cameras.length;
+            await startCamera(cameras[currentCameraIndex].id);
+        });
+
+        manualForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const val = manualInput.value;
+            lastToken = '';
+            await verifyToken(val);
+            manualInput.value = '';
+        });
+
+        window.addEventListener('beforeunload', () => {
+            if (html5QrCode && isScanning) {
+                html5QrCode.stop().catch(() => {});
+            }
+        });
+    })();
+</script>
+{% endblock %}

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mariage Access | Accueil</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: #f5f3ef;
+            color: #263238;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 850px;
+            background: white;
+            padding: 55px 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(0,0,0,.07);
+        }
+
+        .logo {
+            font-size: 42px;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            color: #9a7042;
+            font-size: 36px;
+            margin-bottom: 12px;
+        }
+
+        p {
+            color: #687078;
+            font-size: 16px;
+            line-height: 1.7;
+        }
+
+        .status {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 10px 18px;
+            background: #e8f5ed;
+            color: #287447;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        footer {
+            margin-top: 40px;
+            font-size: 12px;
+            color: #92999e;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <div class="logo">💍</div>
+
+        <h1>Mariage Access</h1>
+
+        <p>
+            Bienvenue sur la plateforme de gestion et de contrôle
+            des invitations du mariage.
+        </p>
+
+        <p>
+            Une invitation unique pour chaque invité.
+            Un accès sécurisé grâce au QR code.
+        </p>
+
+        <div class="status">
+            Plateforme en cours de préparation
+        </div>
+
+        <footer>
+            Mariage Access — 25 décembre 2026
+        </footer>
+    </main>
+</body>
+</html>

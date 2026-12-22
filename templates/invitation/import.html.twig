@@ -1,0 +1,121 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Importer des invités | Mariage Access{% endblock %}
+
+{% block container_class %}container-narrow{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Import Excel / CSV</div>
+        <h1>Importer la liste des invités</h1>
+        <p class="subtitle">
+            Importez votre classeur Excel (<code>.xlsx</code>, <code>.xls</code> ou <code>.csv</code>).
+            Les doublons de numéros sont automatiquement ignorés et chaque nouvel invité reçoit son QR code sécurisé.
+        </p>
+    </div>
+    <a class="btn btn-outline" href="{{ path('app_invitations') }}">← Liste des invitations</a>
+</div>
+
+<div class="card" style="margin-bottom: 1.5rem; border: 1.5px solid var(--gold); background: linear-gradient(135deg, #fffdf9, #f5ede0);">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <div class="eyebrow">Liste officielle pré-chargée</div>
+            <h2 style="margin:0 0 0.25rem; font-size:1.35rem;">Charger les 189 invités de Mr &amp; Mrs Fall</h2>
+            <p class="form-help" style="margin:0;">
+                185 contacts avec téléphone + 4 sans numéro. Génère automatiquement un jeton unique (SHA-256) et un QR code pour chacun.
+                Les invités déjà présents dans MySQL ne sont pas dupliqués.
+            </p>
+        </div>
+        <form method="post" action="{{ path('app_invitation_seed') }}" onsubmit="return confirm('Charger les 189 invités officiels dans MySQL et générer leurs QR codes ?');">
+            <input type="hidden" name="_token" value="{{ csrf_token('seed_officiels') }}">
+            <button type="submit" class="btn btn-gold btn-lg">Charger les 189 invités</button>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    {{ form_start(form, {attr: {class: 'form-grid'}}) }}
+        <div class="form-group">
+            {{ form_label(form.file) }}
+            {{ form_widget(form.file) }}
+            {{ form_help(form.file) }}
+            {{ form_errors(form.file) }}
+        </div>
+
+        <label class="checkbox-row">
+            {{ form_widget(form.includeSansNumero) }}
+            <span>{{ form.includeSansNumero.vars.label }}</span>
+        </label>
+
+        <div>
+            <label class="checkbox-row">
+                {{ form_widget(form.preferAlias) }}
+                <span>{{ form.preferAlias.vars.label }}</span>
+            </label>
+            <div class="form-help" style="margin-top:0.25rem;">{{ form.preferAlias.vars.help }}</div>
+        </div>
+
+        <div class="btn-group" style="margin-top: 0.5rem;">
+            <button type="submit" class="btn btn-gold btn-lg">Lancer l'import &amp; générer les QR codes</button>
+            <a class="btn btn-outline" href="{{ path('app_invitations') }}">Annuler</a>
+        </div>
+    {{ form_end(form) }}
+</div>
+
+{% if report is not null %}
+    <section class="card" style="margin-top: 1.5rem;">
+        <div class="card-header">
+            <h2 style="margin:0; font-size:1.25rem;">Rapport d'importation</h2>
+            <a class="btn btn-outline btn-sm" href="{{ path('app_invitations') }}">Voir les invitations</a>
+        </div>
+
+        <div class="grid-3" style="margin-bottom: 1rem;">
+            <div class="stat-card stat-gold">
+                <div class="stat-label">Lignes lues</div>
+                <div class="stat-value">{{ report.total_rows }}</div>
+            </div>
+            <div class="stat-card stat-green">
+                <div class="stat-label">Importées</div>
+                <div class="stat-value">{{ report.imported }}</div>
+            </div>
+            <div class="stat-card stat-amber">
+                <div class="stat-label">Doublons ignorés</div>
+                <div class="stat-value">{{ report.skipped }}</div>
+            </div>
+        </div>
+
+        {% if report.errors is not empty %}
+            <div class="alert alert-danger" style="flex-direction:column; margin-bottom:0.75rem;">
+                <strong>Erreurs ({{ report.errors|length }})</strong>
+                <ul style="margin:0.35rem 0 0; padding-left:1.2rem;">
+                    {% for err in report.errors %}
+                        <li>{{ err }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+
+        {% if report.warnings is not empty %}
+            <div class="alert alert-warning" style="flex-direction:column;">
+                <strong>Points à vérifier ({{ report.warnings|length }})</strong>
+                <ul style="margin:0.35rem 0 0; padding-left:1.2rem;">
+                    {% for w in report.warnings %}
+                        <li>{{ w }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    </section>
+{% endif %}
+
+<div class="card" style="margin-top: 1.25rem;">
+    <h3>Formats attendus</h3>
+    <p class="form-help" style="margin:0;">
+        La feuille <strong>Contacts A-Z</strong> (colonnes : <em>N° alphabétique</em>, <em>Nom</em>, <em>Numéro de téléphone</em>, <em>Autres noms relevés</em>)
+        et la feuille <strong>Sans numéro</strong> (<em>N°</em>, <em>Nom</em>, <em>Remarque</em>) sont reconnues automatiquement.
+        Vous pouvez aussi lancer l'import en ligne de commande via :
+        <code>php bin\console app:import-invitations chemin\vers\fichier.xlsx --include-sans-numero</code>
+    </p>
+</div>
+{% endblock %}

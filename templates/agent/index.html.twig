@@ -1,0 +1,73 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Agents de contrôle | Mariage Access{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Équipe d'accueil</div>
+        <h1>Gestion des comptes</h1>
+        <p class="subtitle">Créez et gérez les comptes des agents autorisés à scanner les invitations depuis leurs smartphones.</p>
+    </div>
+    <a class="btn btn-gold" href="{{ path('app_agent_new') }}">+ Nouvel agent</a>
+</div>
+
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Nom</th>
+                <th>E-mail</th>
+                <th>Rôle</th>
+                <th>Statut</th>
+                <th>Créé le</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in utilisateurs %}
+                <tr>
+                    <td><strong>{{ u.nom }}</strong></td>
+                    <td>{{ u.email }}</td>
+                    <td>
+                        {% if u.isAdmin %}
+                            <span class="badge badge-neutral">Administrateur</span>
+                        {% else %}
+                            <span class="badge badge-warning">Agent</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.isActive %}
+                            <span class="badge badge-success">Actif</span>
+                        {% else %}
+                            <span class="badge badge-danger">Désactivé</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ u.createdAt|date('d/m/Y') }}</td>
+                    <td>
+                        <div class="btn-group">
+                            <a class="btn btn-outline btn-sm" href="{{ path('app_agent_edit', {id: u.id}) }}">Modifier</a>
+                            {% if app.user and app.user.id != u.id %}
+                                <form method="post" action="{{ path('app_agent_toggle', {id: u.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('toggle_agent_' ~ u.id) }}">
+                                    {% if u.isActive %}
+                                        <button type="submit" class="btn btn-danger btn-sm">Désactiver</button>
+                                    {% else %}
+                                        <button type="submit" class="btn btn-success btn-sm">Activer</button>
+                                    {% endif %}
+                                </form>
+                            {% else %}
+                                <span class="form-help">Votre compte</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr>
+                    <td colspan="6" class="empty-state">Aucun utilisateur enregistré.</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

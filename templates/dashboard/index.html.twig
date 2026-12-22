@@ -1,0 +1,141 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tableau de bord | Mariage Access{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <div class="eyebrow">Administration</div>
+        <h1>Tableau de bord</h1>
+        <p class="subtitle">Suivi en temps réel des invitations et des entrées du mariage de {{ event_name }}.</p>
+    </div>
+    <div class="btn-group">
+        <a class="btn btn-gold" href="{{ path('app_invitation_new') }}">+ Nouvelle invitation</a>
+        <a class="btn btn-outline" href="{{ path('app_scanner') }}">Ouvrir le scanner</a>
+    </div>
+</div>
+
+<section class="stats-grid">
+    <div class="stat-card stat-gold">
+        <div class="stat-label">Total invitations</div>
+        <div class="stat-value">{{ stats.total }}</div>
+        <div class="stat-hint">Enregistrées dans MySQL</div>
+    </div>
+    <div class="stat-card stat-green">
+        <div class="stat-label">Utilisées</div>
+        <div class="stat-value">{{ stats.utilisees }}</div>
+        <div class="stat-hint">Entrées déjà consommées</div>
+    </div>
+    <div class="stat-card stat-amber">
+        <div class="stat-label">En attente</div>
+        <div class="stat-value">{{ stats.attente }}</div>
+        <div class="stat-hint">Non encore scannées</div>
+    </div>
+    <div class="stat-card stat-red">
+        <div class="stat-label">Révoquées</div>
+        <div class="stat-value">{{ stats.revoquees }}</div>
+        <div class="stat-hint">Accès désactivés</div>
+    </div>
+    <div class="stat-card stat-dark">
+        <div class="stat-label">Entrées validées</div>
+        <div class="stat-value">{{ scanStats.valides }}</div>
+        <div class="stat-hint">{{ scanStats.refuses }} refus · {{ agentsActifs }}/{{ agentsTotal }} agents actifs</div>
+    </div>
+</section>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div style="display:flex; justify-content: space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <div>
+            <strong>Taux de présence</strong>
+            <span class="form-help" style="margin-left:0.5rem;">({{ stats.utilisees }} sur {{ stats.utilisees + stats.attente }} invitations actives)</span>
+        </div>
+        <strong style="font-family: var(--font-serif); font-size: 1.25rem; color: var(--gold-dark);">{{ stats.taux_presence }}%</strong>
+    </div>
+    <div class="progress-bar">
+        <div class="progress-bar-fill" style="width: {{ stats.taux_presence }}%;"></div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <div class="card-header">
+            <h2 style="margin:0; font-size:1.25rem;">Dernières invitations</h2>
+            <a class="btn btn-outline btn-sm" href="{{ path('app_invitations') }}">Tout voir</a>
+        </div>
+
+        {% if dernieresInvitations is empty %}
+            <div class="empty-state" style="padding: 2rem 1rem;">
+                <h3>Aucune invitation</h3>
+                <p>Créez votre première invitation pour générer son QR code personnel.</p>
+                <a class="btn btn-gold btn-sm" href="{{ path('app_invitation_new') }}">Créer une invitation</a>
+            </div>
+        {% else %}
+            <div class="table-wrap" style="box-shadow:none;">
+                <table style="min-width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>Invité</th>
+                            <th>Table</th>
+                            <th>Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invitation in dernieresInvitations %}
+                            <tr>
+                                <td>
+                                    <a href="{{ path('app_invitation_show', {id: invitation.id}) }}" style="font-weight:600;">
+                                        {{ invitation.nomInvite }}
+                                    </a>
+                                    <div class="form-help">{{ invitation.codePublic }}</div>
+                                </td>
+                                <td>{{ invitation.tableLabel ?? '—' }}</td>
+                                <td><span class="badge {{ invitation.statut.badgeClass }}">{{ invitation.statut.label }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h2 style="margin:0; font-size:1.25rem;">Derniers contrôles</h2>
+            <a class="btn btn-outline btn-sm" href="{{ path('app_historique') }}">Historique</a>
+        </div>
+
+        {% if derniersScans is empty %}
+            <div class="empty-state" style="padding: 2rem 1rem;">
+                <h3>Aucun scan enregistré</h3>
+                <p>Les vérifications effectuées par les agents apparaîtront ici en temps réel.</p>
+            </div>
+        {% else %}
+            <div class="table-wrap" style="box-shadow:none;">
+                <table style="min-width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>Invité / Résultat</th>
+                            <th>Agent</th>
+                            <th>Heure</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scan in derniersScans %}
+                            <tr>
+                                <td>
+                                    <strong>{{ scan.invitation ? scan.invitation.nomInvite : 'QR inconnu' }}</strong>
+                                    <div style="margin-top:0.2rem;">
+                                        <span class="badge {{ scan.resultat.badgeClass }}">{{ scan.resultat.label }}</span>
+                                    </div>
+                                </td>
+                                <td>{{ scan.agent ? scan.agent.nom : '—' }}</td>
+                                <td>{{ scan.scannedAt|date('d/m H:i:s') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}
