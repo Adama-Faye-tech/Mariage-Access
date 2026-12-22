@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Liste officielle des invités du mariage de Mr & Mrs Fall (25 décembre 2026 — Dakar).
- * Source : classeur Excel fourni (185 contacts "Contacts A-Z" + 4 "Sans numéro" = 189 invités).
+ * Source : classeur Excel fourni (185 contacts "Contacts A-Z" + 4 "Sans numéro" + 12 nouveaux ajouts = 201 invités).
  *
  * Chaque entrée produit une invitation unique avec un jeton cryptographique aléatoire
  * dont seule l'empreinte SHA-256 est stockée dans MySQL.
@@ -204,4 +204,18 @@ return [
     ['nom' => 'Ndoumbe Mar Dakar', 'telephone' => null, 'note' => 'Aucun numéro identifiable dans le fichier source'],
     ['nom' => 'Seynabou Niasse Bdk', 'telephone' => null, 'note' => 'Aucun numéro identifiable dans le fichier source'],
     ['nom' => 'Sokhna Kine Mbacke', 'telephone' => null, 'note' => 'Aucun numéro identifiable dans le fichier source'],
+
+    // --- Ajouts complémentaires (12 nouveaux invités ; Monique, Corsiga et Lala étaient déjà présents) ---
+    ['nom' => 'Rama', 'telephone' => '+221770827683', 'note' => null],
+    ['nom' => 'Chacha', 'telephone' => '+221773491048', 'note' => null],
+    ['nom' => 'Astou', 'telephone' => '+221767717870', 'note' => null],
+    ['nom' => 'Ndey Aram', 'telephone' => '+221777002327', 'note' => null],
+    ['nom' => 'Awalaye', 'telephone' => '+221767756624', 'note' => null],
+    ['nom' => 'Ndey Ndao', 'telephone' => '+221771690038', 'note' => null],
+    ['nom' => 'Bébe Thioro', 'telephone' => '+33662834522', 'note' => null],
+    ['nom' => 'Néne Mboup', 'telephone' => '+221773195092', 'note' => null],
+    ['nom' => 'Coura Sarr', 'telephone' => '+221777364230', 'note' => null],
+    ['nom' => 'Tidiane', 'telephone' => '+221777126113', 'note' => null],
+    ['nom' => 'Oumou Tidiane', 'telephone' => '+221776274274', 'note' => null],
+    ['nom' => 'Marem Tidiane', 'telephone' => '+221779580138', 'note' => null],
 ];
