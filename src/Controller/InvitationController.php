@@ -334,4 +334,45 @@ final class InvitationController extends AbstractController
 
         return $this->redirectToRoute('app_invitation_show', ['id' => $invitation->getId()]);
     }
+
+    #[Route('/admin/invitations/{id}/reinitialiser', name: 'app_invitation_reset', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function reset(
+        Invitation $invitation,
+        Request $request,
+        EntityManagerInterface $entityManager,
+    ): Response {
+        $redirectToList = $request->request->get('redirect') === 'list';
+        $redirect = $redirectToList
+            ? $this->redirectToRoute('app_invitations')
+            : $this->redirectToRoute('app_invitation_show', ['id' => $invitation->getId()]);
+
+        if (!$this->isCsrfTokenValid('reset_' . $invitation->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide.');
+
+            return $redirect;
+        }
+
+        if (!$invitation->isUsed()) {
+            $this->addFlash('info', 'Seule une invitation déjà utilisée peut être réinitialisée.');
+
+            return $redirect;
+        }
+
+        $invitation
+            ->setStatut(StatutInvitation::NON_UTILISEE)
+            ->setUsedAt(null);
+
+        $entityManager->flush();
+
+        $this->addFlash(
+            'success',
+            sprintf(
+                'L\'invitation de %s (%s) a été réinitialisée : elle est de nouveau « En attente » et son QR code peut être scanné.',
+                $invitation->getNomInvite(),
+                $invitation->getCodePublic(),
+            )
+        );
+
+        return $redirect;
+    }
 }

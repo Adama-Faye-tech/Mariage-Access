@@ -76,7 +76,11 @@
                     <button type="submit" class="btn btn-success">Réactiver l'invitation</button>
                 </form>
             {% else %}
-                <span class="form-help">Cette invitation a déjà été utilisée. Aucune modification de statut n'est autorisée.</span>
+                <form method="post" action="{{ path('app_invitation_reset', {id: invitation.id}) }}" onsubmit="return confirm('Réinitialiser cette invitation ? Elle repassera « En attente » et son QR code pourra de nouveau être scanné (utile après un test).');">
+                    <input type="hidden" name="_token" value="{{ csrf_token('reset_' ~ invitation.id) }}">
+                    <button type="submit" class="btn btn-outline">Réinitialiser (remettre en attente)</button>
+                </form>
+                <span class="form-help">Le même QR code redevient valide. L'historique des scans reste conservé pour traçabilité.</span>
             {% endif %}
         </div>
     </section>

@@ -101,6 +101,13 @@
                                 {% endif %}
                                 <a class="btn btn-outline btn-sm" href="{{ path('app_invitation_show', {id: invitation.id}) }}">Détail</a>
                                 <a class="btn btn-outline btn-sm" href="{{ path('app_invitation_edit', {id: invitation.id}) }}">Modifier</a>
+                                {% if invitation.isUsed %}
+                                    <form method="post" action="{{ path('app_invitation_reset', {id: invitation.id}) }}" style="margin:0;" onsubmit="return confirm('Réinitialiser l\'invitation de {{ invitation.nomInvite|e('js') }} ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('reset_' ~ invitation.id) }}">
+                                        <input type="hidden" name="redirect" value="list">
+                                        <button type="submit" class="btn btn-danger btn-sm">Réinitialiser</button>
+                                    </form>
+                                {% endif %}
                             </div>
                         </td>
                     </tr>
