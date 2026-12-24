@@ -12,6 +12,7 @@ use App\Form\InvitationImportType;
 use App\Form\InvitationType;
 use App\Repository\InvitationRepository;
 use App\Service\EmbeddedGuestSeederService;
+use App\Service\InvitationExportService;
 use App\Service\InvitationImportService;
 use App\Service\QrCodeService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -378,5 +379,74 @@ final class InvitationController extends AbstractController
         );
 
         return $redirect;
+    }
+
+    #[Route('/admin/invitations/exporter', name: 'app_invitation_export', methods: ['GET'])]
+    public function exportExcel(InvitationExportService $exportService): Response
+    {
+        @set_time_limit(120);
+        $tmpFile = $exportService->exportAllToExcel();
+        $filename = sprintf('invitations-mariage-fall-%s.xlsx', (new \DateTimeImmutable())->format('Y-m-d_His'));
+
+        $response = new BinaryFileResponse($tmpFile);
+        $response->headers->set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $filename);
+        $response->deleteFileAfterSend(true);
+
+        return $response;
+    }
+
+    #[Route('/admin/invitations/exporter-qr-zip', name: 'app_invitation_export_qr_zip', methods: ['GET'])]
+    public function exportQrZip(InvitationExportService $exportService): Response
+    {
+        @set_time_limit(120);
+        $archive = $exportService->exportAllQrToZip();
+        $filename = sprintf('qrcodes-mariage-fall-%s.zip', (new \DateTimeImmutable())->format('Y-m-d_His'));
+
+        $response = new BinaryFileResponse($archive['path']);
+        $response->headers->set('Content-Type', 'application/zip');
+        $response->headers->set('Cache-Control', 'private, no-store, max-age=0');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $filename);
+        $response->deleteFileAfterSend(true);
+
+        return $response;
+    }
+
+    #[Route('/admin/invitations/{id}/supprimer', name: 'app_invitation_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(
+        Invitation $invitation,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        QrCodeService $qrCodeService,
+    ): Response {
+        $fallback = $request->request->get('redirect') === 'show'
+            ? $this->redirectToRoute('app_invitation_show', ['id' => $invitation->getId()])
+            : $this->redirectToRoute('app_invitations');
+
+        if (!$this->isCsrfTokenValid('delete_' . $invitation->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Jeton de sécurité invalide.');
+
+            return $fallback;
+        }
+
+        $guestName = $invitation->getNomInvite();
+        $codePublic = $invitation->getCodePublic();
+
+        // Supprime d'abord le fichier QR physique (hors dossier public/).
+        $qrCodeService->deleteQrFile($invitation);
+
+        // Supprime la ligne invitation (historique_scan.invitation_id passe à NULL via ON DELETE SET NULL).
+        $entityManager->remove($invitation);
+        $entityManager->flush();
+
+        $this->addFlash(
+            'success',
+            sprintf('La carte de %s (%s) et son QR code ont été supprimés définitivement.', $guestName, $codePublic),
+        );
+
+        return $this->redirectToRoute('app_invitations');
     }
 }

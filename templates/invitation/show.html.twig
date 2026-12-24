@@ -91,6 +91,12 @@
                 </form>
                 <span class="form-help">Le même QR code redevient valide. L'historique des scans reste conservé pour traçabilité.</span>
             {% endif %}
+
+            <form method="post" action="{{ path('app_invitation_delete', {id: invitation.id}) }}" style="margin-left:auto;" onsubmit="return confirm('Supprimer DÉFINITIVEMENT la carte de {{ invitation.nomInvite|e('js') }} ({{ invitation.codePublic|e('js') }}) et son QR code ? Cette action est irréversible.');">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete_' ~ invitation.id) }}">
+                <input type="hidden" name="redirect" value="show">
+                <button type="submit" class="btn btn-danger">Supprimer définitivement</button>
+            </form>
         </div>
     </section>
 

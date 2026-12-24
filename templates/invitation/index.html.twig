@@ -10,6 +10,8 @@
         <p class="subtitle">{{ stats.total }} invitation(s) · {{ stats.utilisees }} utilisée(s) · {{ stats.attente }} en attente · {{ stats.revoquees }} révoquée(s).</p>
     </div>
     <div class="btn-group">
+        <a class="btn btn-outline" href="{{ path('app_invitation_export') }}">Exporter Excel (.xlsx)</a>
+        <a class="btn btn-outline" href="{{ path('app_invitation_export_qr_zip') }}">Exporter QR (ZIP)</a>
         <a class="btn btn-outline" href="{{ path('app_invitation_import') }}">Importer Excel</a>
         <a class="btn btn-gold" href="{{ path('app_invitation_new') }}">+ Nouvelle invitation</a>
     </div>
@@ -112,9 +114,13 @@
                                     <form method="post" action="{{ path('app_invitation_reset', {id: invitation.id}) }}" style="margin:0;" onsubmit="return confirm('Réinitialiser l\'invitation de {{ invitation.nomInvite|e('js') }} ?');">
                                         <input type="hidden" name="_token" value="{{ csrf_token('reset_' ~ invitation.id) }}">
                                         <input type="hidden" name="redirect" value="list">
-                                        <button type="submit" class="btn btn-danger btn-sm">Réinitialiser</button>
+                                        <button type="submit" class="btn btn-outline btn-sm">Réinitialiser</button>
                                     </form>
                                 {% endif %}
+                                <form method="post" action="{{ path('app_invitation_delete', {id: invitation.id}) }}" style="margin:0;" onsubmit="return confirm('Supprimer DÉFINITIVEMENT la carte de {{ invitation.nomInvite|e('js') }} ({{ invitation.codePublic|e('js') }}) et son QR code ? Cette action est irréversible.');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_' ~ invitation.id) }}">
+                                    <button type="submit" class="btn btn-danger btn-sm">Supprimer</button>
+                                </form>
                             </div>
                         </td>
                     </tr>
