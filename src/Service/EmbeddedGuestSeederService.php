@@ -20,7 +20,7 @@ final readonly class EmbeddedGuestSeederService
     }
 
     /**
-     * Charge de manière idempotente la liste officielle embarquée (249 invités) dans MySQL
+     * Charge de manière idempotente la liste officielle embarquée (327 invités) dans MySQL
      * et génère un jeton sécurisé + empreinte SHA-256 + image QR code unique pour chacun.
      *
      * @return array{total: int, created: int, skipped: int}

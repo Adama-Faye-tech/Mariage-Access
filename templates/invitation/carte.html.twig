@@ -72,6 +72,15 @@
             Partager sur WhatsApp
         </a>
     </div>
+    {% if invitation.telephone %}
+        <div class="form-help no-print" style="text-align:center;">
+            Destinataire WhatsApp : <strong>{{ invitation.telephone }}</strong>
+        </div>
+    {% else %}
+        <div class="form-help no-print" style="text-align:center; color:var(--amber);">
+            Aucun numéro de téléphone renseigné — WhatsApp ouvrira la sélection du contact.
+        </div>
+    {% endif %}
 
     {% if hasQrFile %}
         <div id="share-feedback" class="alert alert-success no-print" style="display:none; width: min(490px, 100%); flex-direction:column; gap:0.45rem; text-align:center;" role="status" aria-live="polite"></div>
@@ -351,7 +360,7 @@
             }
         }
 
-        // Bouton unique : genere la carte complete (avec QR code) et la partage sur WhatsApp
+        // Bouton unique : copie + télécharge la carte PNG (avec QR code) et redirige directement vers le WhatsApp de l'invité
         if (btnWhatsapp) {
             btnWhatsapp.addEventListener('click', async (event) => {
                 event.preventDefault();
@@ -363,25 +372,38 @@
                     const blob = await getCardBlob();
                     const file = new File([blob], filename, { type: 'image/png' });
 
-                    // Sur smartphone (HTTPS) : partage natif direct de l'IMAGE PNG dans WhatsApp.
-                    if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-                        await navigator.share({ files: [file] });
-                        showFeedback('Carte PNG partagée !', false, false);
-                        return;
-                    }
-
-                    // Sur ordinateur : copie l'image PNG dans le presse-papiers ET la telecharge.
-                    // WhatsApp Web/Desktop interdit l'ajout automatique d'une image via un simple lien wa.me.
+                    // Copie + téléchargement systématiques (fonctionne sur PC et mobile)
                     const copied = await copyImageToClipboard(blob);
                     triggerDownload(blob);
 
+                    // Sur smartphone compatible (HTTPS) : propose l'envoi direct de l'IMAGE PNG via le partage natif
+                    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                    if (isMobile && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+                        try {
+                            await navigator.share({ files: [file] });
+                            showFeedback('✓ Carte PNG prête et partagée !', false, true);
+                            return;
+                        } catch (shareErr) {
+                            if (shareErr && shareErr.name === 'AbortError') {
+                                return;
+                            }
+                        }
+                    }
+
+                    // Redirection directe vers le numéro WhatsApp de l'invité (https://wa.me/<numero>)
                     showFeedback(
                         copied
-                            ? '✓ Carte complète (avec QR code) copiée et téléchargée !'
-                            : '✓ Carte complète téléchargée (« ' + filename + ' ») !',
+                            ? '✓ Carte complète (avec QR code) copiée et téléchargée ! Redirection vers WhatsApp…'
+                            : '✓ Carte complète téléchargée (« ' + filename + ' ») ! Redirection vers WhatsApp…',
                         false,
                         true
                     );
+
+                    const waWin = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+                    if (!waWin) {
+                        // Si le navigateur bloque l'ouverture d'un nouvel onglet, redirige directement l'onglet courant
+                        window.location.href = whatsappUrl;
+                    }
                 } catch (err) {
                     if (err && err.name === 'AbortError') {
                         return;

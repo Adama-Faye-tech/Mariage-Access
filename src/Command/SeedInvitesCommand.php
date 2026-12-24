@@ -15,7 +15,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 #[AsCommand(
     name: 'app:seed-invites',
-    description: 'Charge la liste officielle embarquée (249 invités) dans MySQL avec génération automatique des QR codes.',
+    description: 'Charge la liste officielle embarquée (327 invités) dans MySQL avec génération automatique des QR codes.',
 )]
 final class SeedInvitesCommand extends Command
 {

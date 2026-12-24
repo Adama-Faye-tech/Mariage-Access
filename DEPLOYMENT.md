@@ -29,7 +29,7 @@ php bin\console app:create-admin --nom="Administrateur Fall" --email="admin@mari
 ```
 (Le mot de passe vous sera demandé de façon masquée.)
 
-### Charger les 249 invités officiels + générer leurs QR codes
+### Charger les 327 invités officiels + générer leurs QR codes
 ```powershell
 php bin\console app:seed-invites --admin-email="admin@mariagefall.sn"
 ```

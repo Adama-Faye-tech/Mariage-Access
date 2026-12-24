@@ -21,15 +21,15 @@
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
         <div>
             <div class="eyebrow">Liste officielle pré-chargée</div>
-            <h2 style="margin:0 0 0.25rem; font-size:1.35rem;">Charger les 249 invités de Mr &amp; Mrs Fall</h2>
+            <h2 style="margin:0 0 0.25rem; font-size:1.35rem;">Charger les 327 invités de Mr &amp; Mrs Fall</h2>
             <p class="form-help" style="margin:0;">
-                243 contacts avec téléphone + 6 sans numéro. Génère automatiquement un jeton unique (SHA-256) et un QR code pour chacun.
+                320 contacts avec téléphone + 7 sans numéro. Génère automatiquement un jeton unique (SHA-256) et un QR code pour chacun.
                 Les invités déjà présents dans MySQL ne sont pas dupliqués.
             </p>
         </div>
-        <form method="post" action="{{ path('app_invitation_seed') }}" onsubmit="return confirm('Charger les 249 invités officiels dans MySQL et générer leurs QR codes ?');">
+        <form method="post" action="{{ path('app_invitation_seed') }}" onsubmit="return confirm('Charger les 327 invités officiels dans MySQL et générer leurs QR codes ?');">
             <input type="hidden" name="_token" value="{{ csrf_token('seed_officiels') }}">
-            <button type="submit" class="btn btn-gold btn-lg">Charger les 249 invités</button>
+            <button type="submit" class="btn btn-gold btn-lg">Charger les 327 invités</button>
         </form>
     </div>
 </div>
