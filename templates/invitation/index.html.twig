@@ -92,6 +92,13 @@
                             <span class="badge {{ invitation.statut.badgeClass }}">
                                 {{ invitation.statut.label }}
                             </span>
+                            {% if invitation.isUsed %}
+                                <div style="margin-top:0.25rem;">
+                                    <span class="badge {{ invitation.etatPresence.badgeClass }}">
+                                        {{ invitation.etatPresence.label }}
+                                    </span>
+                                </div>
+                            {% endif %}
                         </td>
                         <td>
                             <div class="btn-group">

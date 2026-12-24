@@ -40,14 +40,23 @@
             <dt>Table / Zone</dt>
             <dd>{{ invitation.tableLabel ?? 'Non attribuée' }}</dd>
 
-            <dt>Statut</dt>
+            <dt>Statut invitation</dt>
             <dd><span class="badge {{ invitation.statut.badgeClass }}">{{ invitation.statut.label }}</span></dd>
+
+            <dt>Présence actuelle</dt>
+            <dd><span class="badge {{ invitation.etatPresence.badgeClass }}">{{ invitation.etatPresence.label }}</span></dd>
 
             <dt>Créée le</dt>
             <dd>{{ invitation.createdAt|date('d/m/Y à H:i') }}{% if invitation.createdBy %} par {{ invitation.createdBy.nom }}{% endif %}</dd>
 
-            <dt>Entrée validée le</dt>
+            <dt>Première entrée</dt>
             <dd>{{ invitation.usedAt ? invitation.usedAt|date('d/m/Y à H:i:s') : 'Pas encore entrée' }}</dd>
+
+            <dt>Dernière entrée</dt>
+            <dd>{{ invitation.lastEntryAt ? invitation.lastEntryAt|date('d/m/Y à H:i:s') : '—' }}</dd>
+
+            <dt>Dernière sortie</dt>
+            <dd>{{ invitation.lastExitAt ? invitation.lastExitAt|date('d/m/Y à H:i:s') : '—' }}</dd>
 
             {% if invitation.note %}
                 <dt>Note interne</dt>
@@ -97,6 +106,7 @@
                     <thead>
                         <tr>
                             <th>Date</th>
+                            <th>Poste</th>
                             <th>Agent</th>
                             <th>Résultat</th>
                         </tr>
@@ -105,6 +115,7 @@
                         {% for scan in invitation.historiqueScans %}
                             <tr>
                                 <td>{{ scan.scannedAt|date('d/m/Y H:i:s') }}</td>
+                                <td><span class="badge {{ scan.typeScan.badgeClass }}">{{ scan.typeScan.label }}</span></td>
                                 <td>{{ scan.agent ? scan.agent.nom : '—' }}</td>
                                 <td>
                                     <span class="badge {{ scan.resultat.badgeClass }}">{{ scan.resultat.label }}</span>

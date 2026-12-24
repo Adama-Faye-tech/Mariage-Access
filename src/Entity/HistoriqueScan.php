@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Enum\ResultatScan;
+use App\Enum\TypeScan;
 use App\Repository\HistoriqueScanRepository;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -12,6 +13,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'historique_scan')]
 #[ORM\Index(name: 'idx_historique_scanned_at', columns: ['scanned_at'])]
 #[ORM\Index(name: 'idx_historique_resultat', columns: ['resultat'])]
+#[ORM\Index(name: 'idx_historique_type_scan', columns: ['type_scan'])]
 class HistoriqueScan
 {
     #[ORM\Id]
@@ -33,7 +35,10 @@ class HistoriqueScan
     #[ORM\Column(length: 64, nullable: true, options: ['fixed' => true])]
     private ?string $tokenHashTente = null;
 
-    #[ORM\Column(length: 20, enumType: ResultatScan::class)]
+    #[ORM\Column(length: 20, enumType: TypeScan::class, options: ['default' => 'ENTREE'])]
+    private TypeScan $typeScan = TypeScan::ENTREE;
+
+    #[ORM\Column(length: 30, enumType: ResultatScan::class)]
     private ResultatScan $resultat = ResultatScan::INVALIDE;
 
     #[ORM\Column(length: 255)]
@@ -90,6 +95,18 @@ class HistoriqueScan
     public function setTokenHashTente(?string $tokenHashTente): static
     {
         $this->tokenHashTente = $tokenHashTente;
+
+        return $this;
+    }
+
+    public function getTypeScan(): TypeScan
+    {
+        return $this->typeScan;
+    }
+
+    public function setTypeScan(TypeScan $typeScan): static
+    {
+        $this->typeScan = $typeScan;
 
         return $this;
     }

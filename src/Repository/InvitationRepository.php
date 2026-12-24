@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\Invitation;
+use App\Enum\EtatPresence;
 use App\Enum\StatutInvitation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -76,9 +77,9 @@ class InvitationRepository extends ServiceEntityRepository
     }
 
     /**
-     * Statistiques réelles agrégées depuis MySQL.
+     * Statistiques réelles agrégées depuis MySQL (incluant la présence en temps réel).
      *
-     * @return array{total: int, utilisees: int, attente: int, revoquees: int, taux_presence: float}
+     * @return array{total: int, utilisees: int, attente: int, revoquees: int, presents: int, sortis: int, taux_presence: float}
      */
     public function getStatistiques(): array
     {
@@ -106,6 +107,28 @@ class InvitationRepository extends ServiceEntityRepository
             };
         }
 
+        $presenceRows = $this->createQueryBuilder('i')
+            ->select('i.etatPresence AS etat, COUNT(i.id) AS total')
+            ->groupBy('i.etatPresence')
+            ->getQuery()
+            ->getArrayResult();
+
+        $presents = 0;
+        $sortis = 0;
+
+        foreach ($presenceRows as $row) {
+            $etat = $row['etat'] instanceof EtatPresence
+                ? $row['etat']
+                : EtatPresence::tryFrom((string) $row['etat']);
+            $count = (int) $row['total'];
+
+            match ($etat) {
+                EtatPresence::PRESENT => $presents = $count,
+                EtatPresence::SORTI => $sortis = $count,
+                default => null,
+            };
+        }
+
         $total = $utilisees + $attente + $revoquees;
         $actifs = $utilisees + $attente;
         $taux = $actifs > 0 ? round(($utilisees / $actifs) * 100, 1) : 0.0;
@@ -115,6 +138,8 @@ class InvitationRepository extends ServiceEntityRepository
             'utilisees' => $utilisees,
             'attente' => $attente,
             'revoquees' => $revoquees,
+            'presents' => $presents,
+            'sortis' => $sortis,
             'taux_presence' => $taux,
         ];
     }

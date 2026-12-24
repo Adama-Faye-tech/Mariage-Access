@@ -22,9 +22,9 @@
         <div class="stat-hint">Enregistrées dans MySQL</div>
     </div>
     <div class="stat-card stat-green">
-        <div class="stat-label">Utilisées</div>
-        <div class="stat-value">{{ stats.utilisees }}</div>
-        <div class="stat-hint">Entrées déjà consommées</div>
+        <div class="stat-label">À l'intérieur</div>
+        <div class="stat-value">{{ stats.presents }}</div>
+        <div class="stat-hint">{{ stats.sortis }} sorti(s) · {{ stats.utilisees }} entrée(s) unique(s)</div>
     </div>
     <div class="stat-card stat-amber">
         <div class="stat-label">En attente</div>
@@ -37,9 +37,9 @@
         <div class="stat-hint">Accès désactivés</div>
     </div>
     <div class="stat-card stat-dark">
-        <div class="stat-label">Entrées validées</div>
+        <div class="stat-label">Entrées / Sorties</div>
         <div class="stat-value">{{ scanStats.valides }}</div>
-        <div class="stat-hint">{{ scanStats.refuses }} refus · {{ agentsActifs }}/{{ agentsTotal }} agents actifs</div>
+        <div class="stat-hint">{{ scanStats.reentrees }} réentrée(s) · {{ scanStats.sorties }} sortie(s) · {{ scanStats.refuses }} refus</div>
     </div>
 </section>
 

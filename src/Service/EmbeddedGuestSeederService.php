@@ -20,7 +20,7 @@ final readonly class EmbeddedGuestSeederService
     }
 
     /**
-     * Charge de manière idempotente la liste officielle embarquée (201 invités) dans MySQL
+     * Charge de manière idempotente la liste officielle embarquée (249 invités) dans MySQL
      * et génère un jeton sécurisé + empreinte SHA-256 + image QR code unique pour chacun.
      *
      * @return array{total: int, created: int, skipped: int}
@@ -110,7 +110,16 @@ final readonly class EmbeddedGuestSeederService
         }
 
         $digits = preg_replace('/\D+/', '', $phone) ?? '';
+        if ($digits === '') {
+            return null;
+        }
 
-        return $digits !== '' ? $digits : null;
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        } elseif (strlen($digits) === 9 && str_starts_with($digits, '7')) {
+            $digits = '221' . $digits;
+        }
+
+        return $digits;
     }
 }

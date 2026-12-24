@@ -5,11 +5,49 @@
 {% block body %}
 <div class="scanner-shell">
     <div style="text-align:center;">
-        <div class="eyebrow">Contrôle d'accès</div>
-        <h1 style="font-size: clamp(1.7rem, 4vw, 2.3rem);">Scanner une invitation</h1>
+        <div class="eyebrow">Contrôle d'accès sécurisé</div>
+        <h1 style="font-size: clamp(1.7rem, 4vw, 2.3rem);">Contrôle Entrées / Sorties</h1>
         <p class="subtitle" style="margin: 0.35rem auto 0;">
-            Présentez le QR code de l'invité devant la caméra. Validation sécurisée côté serveur en temps réel.
+            Présentez le QR code devant la caméra. Chaque scan est vérifié en temps réel côté serveur — aucun accès hors connexion.
         </p>
+    </div>
+
+    <div class="card" style="padding: 1rem;">
+        <div style="font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); text-align:center; margin-bottom:0.65rem;">
+            Mode du poste de contrôle
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.65rem;">
+            <button
+                type="button"
+                class="btn {{ defaultMode.value == 'ENTREE' ? 'btn-success' : 'btn-outline' }}"
+                id="mode-entree-btn"
+                data-mode="ENTREE"
+                style="padding: 0.85rem; font-weight:700;"
+            >
+                ↓ POSTE D'ENTRÉE
+            </button>
+            <button
+                type="button"
+                class="btn {{ defaultMode.value == 'SORTIE' ? 'btn-gold' : 'btn-outline' }}"
+                id="mode-sortie-btn"
+                data-mode="SORTIE"
+                style="padding: 0.85rem; font-weight:700;"
+            >
+                ↑ POSTE DE SORTIE
+            </button>
+        </div>
+        <div id="active-mode-hint" class="form-help" style="text-align:center; margin-top:0.65rem;"></div>
+        <div style="display:flex; justify-content:center; gap:1rem; flex-wrap:wrap; margin-top:0.55rem; font-size:0.82rem; color:var(--dark-soft);">
+            <span>À l'intérieur : <strong style="color:var(--green);">{{ stats.presents }}</strong></span>
+            <span>&middot;</span>
+            <span>Sortis : <strong style="color:var(--amber);">{{ stats.sortis }}</strong></span>
+            <span>&middot;</span>
+            <span>En attente : <strong>{{ stats.attente }}</strong></span>
+        </div>
+    </div>
+
+    <div class="alert alert-danger" id="offline-warning" style="display:none;" role="alert">
+        <strong>Hors connexion :</strong> aucune vérification n'est possible sans Internet. Aucun accès ne doit être autorisé tant que la connexion au serveur n'est pas rétablie.
     </div>
 
     <div id="scan-result-box" class="scanner-result" style="display:none;" role="status" aria-live="assertive"></div>
@@ -61,6 +99,7 @@
                         <thead>
                             <tr>
                                 <th>Invité</th>
+                                <th>Poste</th>
                                 <th>Heure</th>
                                 <th>Résultat</th>
                             </tr>
@@ -68,7 +107,13 @@
                         <tbody>
                             {% for scan in recentScans %}
                                 <tr>
-                                    <td><strong>{{ scan.invitation ? scan.invitation.nomInvite : 'QR inconnu' }}</strong></td>
+                                    <td>
+                                        <strong>{{ scan.invitation ? scan.invitation.nomInvite : 'QR inconnu' }}</strong>
+                                        {% if scan.invitation %}
+                                            <div class="form-help">{{ scan.invitation.codePublic }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="badge {{ scan.typeScan.badgeClass }}">{{ scan.typeScan.label }}</span></td>
                                     <td>{{ scan.scannedAt|date('H:i:s') }}</td>
                                     <td>
                                         <a href="{{ path('app_scanner_resultat', {id: scan.id}) }}" class="badge {{ scan.resultat.badgeClass }}">
@@ -92,6 +137,12 @@
     (() => {
         const verifyUrl = {{ path('app_scanner_verify')|json_encode|raw }};
         const csrfToken = {{ csrf_token('qr_scan')|json_encode|raw }};
+        const defaultMode = {{ defaultMode.value|json_encode|raw }};
+
+        const btnModeEntree = document.getElementById('mode-entree-btn');
+        const btnModeSortie = document.getElementById('mode-sortie-btn');
+        const activeModeHint = document.getElementById('active-mode-hint');
+        const offlineWarning = document.getElementById('offline-warning');
 
         const btnStart = document.getElementById('btn-start-scan');
         const btnStop = document.getElementById('btn-stop-scan');
@@ -102,13 +153,40 @@
         const manualForm = document.getElementById('manual-scan-form');
         const manualInput = document.getElementById('manual-token-input');
 
+        let currentMode = defaultMode === 'SORTIE' ? 'SORTIE' : 'ENTREE';
         let html5QrCode = null;
         let isScanning = false;
         let isVerifying = false;
         let lastToken = '';
+        let lastMode = '';
         let lastScanTime = 0;
         let cameras = [];
         let currentCameraIndex = 0;
+
+        function setMode(mode) {
+            currentMode = mode === 'SORTIE' ? 'SORTIE' : 'ENTREE';
+            btnModeEntree.className = 'btn ' + (currentMode === 'ENTREE' ? 'btn-success' : 'btn-outline');
+            btnModeSortie.className = 'btn ' + (currentMode === 'SORTIE' ? 'btn-gold' : 'btn-outline');
+            activeModeHint.textContent = currentMode === 'ENTREE'
+                ? 'Mode actif : ENTRÉE — autorise une 1re entrée ou une réentrée après sortie. Refuse tout invité déjà à l’intérieur.'
+                : 'Mode actif : SORTIE — enregistre la sortie d’un invité actuellement à l’intérieur pour autoriser son retour.';
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('mode', currentMode);
+                window.history.replaceState({}, '', url.toString());
+            } catch (_) {}
+        }
+
+        function updateNetworkStatus() {
+            offlineWarning.style.display = navigator.onLine ? 'none' : 'flex';
+        }
+
+        btnModeEntree.addEventListener('click', () => setMode('ENTREE'));
+        btnModeSortie.addEventListener('click', () => setMode('SORTIE'));
+        window.addEventListener('online', updateNetworkStatus);
+        window.addEventListener('offline', updateNetworkStatus);
+        setMode(currentMode);
+        updateNetworkStatus();
 
         const isSecureOrigin = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname);
         if (!isSecureOrigin) {
@@ -143,10 +221,10 @@
             resultBox.className = 'scanner-result ';
 
             if (data.allowed) {
-                resultBox.className += 'result-valide';
+                resultBox.className += data.resultat === 'SORTIE_VALIDEE' ? 'result-deja' : 'result-valide';
                 if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
                 playTone(true);
-            } else if (data.resultat === 'DEJA_UTILISEE') {
+            } else if (data.resultat === 'DEJA_PRESENT' || data.resultat === 'DEJA_UTILISEE' || data.resultat === 'NON_PRESENT') {
                 resultBox.className += 'result-deja';
                 if (navigator.vibrate) navigator.vibrate([250, 80, 250]);
                 playTone(false);
@@ -156,27 +234,54 @@
                 playTone(false);
             }
 
-            const icon = data.allowed ? '✓' : '✕';
+            const icon = data.allowed ? (data.resultat === 'SORTIE_VALIDEE' ? '↑' : '✓') : '✕';
+            const posteBadge = data.type_scan_label
+                ? `<div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:0.12em; margin-bottom:0.35rem; opacity:0.85;">${escapeHtml(data.type_scan_label)}</div>`
+                : '';
+
             const guestHtml = data.invite
                 ? `<div class="scanner-result-guest">${escapeHtml(data.invite)}</div>`
                 : '';
-            const metaParts = [];
-            if (data.table) metaParts.push(escapeHtml(data.table));
-            if (data.code_public) metaParts.push(escapeHtml(data.code_public));
-            const metaHtml = metaParts.length
-                ? `<div style="font-size:0.86rem; font-weight:600; color:var(--dark-soft); margin-bottom:0.4rem;">${metaParts.join(' · ')}</div>`
+
+            const refAndState = [];
+            if (data.code_public) {
+                refAndState.push(`<span>Réf. : <strong class="code-chip">${escapeHtml(data.code_public)}</strong></span>`);
+            }
+            if (data.table) {
+                refAndState.push(`<span>Table : <strong>${escapeHtml(data.table)}</strong></span>`);
+            }
+            if (data.etat_presence_label) {
+                refAndState.push(`<span class="badge ${escapeHtml(data.etat_presence_badge || 'badge-neutral')}">État : ${escapeHtml(data.etat_presence_label)}</span>`);
+            }
+            const metaHtml = refAndState.length
+                ? `<div style="display:flex; flex-wrap:wrap; gap:0.5rem; justify-content:center; align-items:center; margin:0.55rem 0;">${refAndState.join('')}</div>`
                 : '';
+
+            const verifyReminder = data.visual_check_required
+                ? `<div style="margin:0.75rem auto 0; max-width:440px; padding:0.65rem 0.85rem; border-radius:8px; background:rgba(255,255,255,0.75); border:1px solid currentColor; font-size:0.84rem; font-weight:600;">⚠ Vérifiez visuellement que « ${escapeHtml(data.invite)} » correspond à la personne présente.</div>`
+                : '';
+
+            const timestamps = [];
+            if (data.last_entry_at) timestamps.push(`Dernière entrée : ${escapeHtml(data.last_entry_at)}`);
+            if (data.last_exit_at) timestamps.push(`Dernière sortie : ${escapeHtml(data.last_exit_at)}`);
+            const tsHtml = timestamps.length
+                ? `<div style="font-size:0.78rem; margin-top:0.45rem; opacity:0.85;">${timestamps.join(' &middot; ')}</div>`
+                : '';
+
             const detailLink = data.result_url
                 ? `<div style="margin-top:0.85rem;"><a href="${escapeHtml(data.result_url)}" class="btn btn-outline btn-sm">Ouvrir la fiche du scan</a></div>`
                 : '';
 
             resultBox.innerHTML = `
-                <div style="font-size:2.4rem; line-height:1; margin-bottom:0.35rem;">${icon}</div>
+                ${posteBadge}
+                <div style="font-size:2.4rem; line-height:1; margin-bottom:0.3rem;">${icon}</div>
                 <h2>${escapeHtml(data.label)} — ${escapeHtml(data.decision)}</h2>
                 ${guestHtml}
                 ${metaHtml}
-                <p style="margin:0.3rem 0 0; font-size:0.92rem;">${escapeHtml(data.message)}</p>
-                <div style="font-size:0.78rem; opacity:0.8; margin-top:0.4rem;">Contrôlé à ${escapeHtml(data.scanned_at)}</div>
+                <p style="margin:0.35rem 0 0; font-size:0.92rem;">${escapeHtml(data.message)}</p>
+                ${verifyReminder}
+                ${tsHtml}
+                <div style="font-size:0.76rem; opacity:0.75; margin-top:0.4rem;">Contrôlé à ${escapeHtml(data.scanned_at)}</div>
                 ${detailLink}
             `;
 
@@ -186,19 +291,27 @@
         function showError(msg) {
             resultBox.style.display = 'block';
             resultBox.className = 'scanner-result result-refuse';
-            resultBox.innerHTML = `<h2>Erreur</h2><p style="margin:0;">${escapeHtml(msg)}</p>`;
+            resultBox.innerHTML = `<h2>Contrôle impossible</h2><p style="margin:0;">${escapeHtml(msg)}</p>`;
         }
 
         async function verifyToken(token) {
             const clean = (token || '').trim();
             if (!clean) return;
 
+            if (!navigator.onLine) {
+                updateNetworkStatus();
+                showError('Hors connexion — aucun accès ne peut être autorisé sans vérification serveur.');
+                playTone(false);
+                return;
+            }
+
             const now = Date.now();
             if (isVerifying) return;
-            if (clean === lastToken && (now - lastScanTime) < 3500) return;
+            if (clean === lastToken && currentMode === lastMode && (now - lastScanTime) < 3500) return;
 
             isVerifying = true;
             lastToken = clean;
+            lastMode = currentMode;
             lastScanTime = now;
 
             try {
@@ -209,19 +322,22 @@
                         'X-CSRF-TOKEN': csrfToken,
                         'Accept': 'application/json',
                     },
-                    body: JSON.stringify({ token: clean }),
+                    body: JSON.stringify({ token: clean, mode: currentMode }),
                     credentials: 'same-origin',
+                    cache: 'no-store',
                 });
 
                 const data = await response.json();
                 if (!response.ok || !data.ok) {
-                    showError(data.message || 'Vérification impossible pour le moment.');
+                    showError(data.message || 'Vérification refusée par le serveur. Aucun accès autorisé.');
+                    playTone(false);
                     return;
                 }
 
                 showResult(data);
             } catch (err) {
-                showError('Connexion serveur impossible. Vérifiez votre connexion Internet.');
+                showError('Connexion au serveur impossible. Aucun accès ne doit être autorisé hors connexion.');
+                playTone(false);
             } finally {
                 isVerifying = false;
             }

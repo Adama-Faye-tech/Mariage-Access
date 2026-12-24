@@ -6,12 +6,12 @@
 <div class="page-header">
     <div>
         <div class="eyebrow">Journal des contrôles</div>
-        <h1>Historique des entrées</h1>
+        <h1>Historique des entrées &amp; sorties</h1>
         <p class="subtitle">
             {{ scanStats.total }} scan(s) au total &middot;
-            <strong style="color: var(--green);">{{ scanStats.valides }} validé(s)</strong> &middot;
-            <strong style="color: var(--amber);">{{ scanStats.deja_utilisees }} déjà utilisé(s)</strong> &middot;
-            <strong style="color: var(--red);">{{ scanStats.refuses }} refusé(s)</strong>.
+            <strong style="color: var(--green);">{{ scanStats.valides }} entrée(s)</strong> (dont {{ scanStats.reentrees }} réentrée(s)) &middot;
+            <strong style="color: var(--dark-soft);">{{ scanStats.sorties }} sortie(s)</strong> &middot;
+            <strong style="color: var(--red);">{{ scanStats.refuses }} refus</strong>.
         </p>
     </div>
     <a class="btn btn-outline" href="{{ path('app_dashboard') }}">← Tableau de bord</a>
@@ -19,6 +19,12 @@
 
 <form method="get" action="{{ path('app_historique') }}" class="filter-bar">
     <input type="search" name="q" value="{{ q }}" placeholder="Rechercher un invité, une référence ou un agent...">
+    <select name="type">
+        <option value="">Entrées &amp; Sorties</option>
+        {% for t in types %}
+            <option value="{{ t.value }}" {{ typeFilter == t.value ? 'selected' }}>{{ t.posteLabel }}</option>
+        {% endfor %}
+    </select>
     <select name="resultat">
         <option value="">Tous les résultats</option>
         {% for r in resultats %}
@@ -32,7 +38,7 @@
         {% endfor %}
     </select>
     <button type="submit" class="btn">Filtrer</button>
-    {% if q != '' or resultatFilter != '' or agentFilter > 0 %}
+    {% if q != '' or resultatFilter != '' or typeFilter != '' or agentFilter > 0 %}
         <a class="btn btn-outline" href="{{ path('app_historique') }}">Réinitialiser</a>
     {% endif %}
 </form>
@@ -48,6 +54,7 @@
             <thead>
                 <tr>
                     <th>Date &amp; heure</th>
+                    <th>Poste</th>
                     <th>Invité</th>
                     <th>Agent</th>
                     <th>Résultat</th>
@@ -58,6 +65,7 @@
                 {% for scan in historique %}
                     <tr>
                         <td>{{ scan.scannedAt|date('d/m/Y H:i:s') }}</td>
+                        <td><span class="badge {{ scan.typeScan.badgeClass }}">{{ scan.typeScan.label }}</span></td>
                         <td>
                             {% if scan.invitation %}
                                 <a href="{{ path('app_invitation_show', {id: scan.invitation.id}) }}" style="font-weight:600;">
@@ -83,17 +91,17 @@
     {% if pages > 1 %}
         <nav class="pagination" aria-label="Pagination de l'historique">
             {% if page > 1 %}
-                <a href="{{ path('app_historique', {page: page - 1, q: q, resultat: resultatFilter, agent: agentFilter}) }}">← Précédent</a>
+                <a href="{{ path('app_historique', {page: page - 1, q: q, resultat: resultatFilter, type: typeFilter, agent: agentFilter}) }}">← Précédent</a>
             {% endif %}
             {% for p in 1..pages %}
                 {% if p == page %}
                     <span class="current">{{ p }}</span>
                 {% else %}
-                    <a href="{{ path('app_historique', {page: p, q: q, resultat: resultatFilter, agent: agentFilter}) }}">{{ p }}</a>
+                    <a href="{{ path('app_historique', {page: p, q: q, resultat: resultatFilter, type: typeFilter, agent: agentFilter}) }}">{{ p }}</a>
                 {% endif %}
             {% endfor %}
             {% if page < pages %}
-                <a href="{{ path('app_historique', {page: page + 1, q: q, resultat: resultatFilter, agent: agentFilter}) }}">Suivant →</a>
+                <a href="{{ path('app_historique', {page: page + 1, q: q, resultat: resultatFilter, type: typeFilter, agent: agentFilter}) }}">Suivant →</a>
             {% endif %}
         </nav>
     {% endif %}

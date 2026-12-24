@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\EtatPresence;
 use App\Enum\StatutInvitation;
 use App\Repository\InvitationRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -18,6 +19,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Index(name: 'idx_invitation_nom', columns: ['nom_invite'])]
 #[ORM\Index(name: 'idx_invitation_telephone', columns: ['telephone'])]
 #[ORM\Index(name: 'idx_invitation_statut', columns: ['statut'])]
+#[ORM\Index(name: 'idx_invitation_etat_presence', columns: ['etat_presence'])]
 class Invitation
 {
     #[ORM\Id]
@@ -68,6 +70,9 @@ class Invitation
     #[ORM\Column(length: 20, enumType: StatutInvitation::class, options: ['default' => 'NON_UTILISEE'])]
     private StatutInvitation $statut = StatutInvitation::NON_UTILISEE;
 
+    #[ORM\Column(length: 20, enumType: EtatPresence::class, options: ['default' => 'ABSENT'])]
+    private EtatPresence $etatPresence = EtatPresence::ABSENT;
+
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
 
@@ -76,6 +81,12 @@ class Invitation
 
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $usedAt = null;
+
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $lastEntryAt = null;
+
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $lastExitAt = null;
 
     #[ORM\ManyToOne(targetEntity: Utilisateur::class, inversedBy: 'invitationsCreees')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -92,6 +103,7 @@ class Invitation
         $this->createdAt = $now;
         $this->updatedAt = $now;
         $this->statut = StatutInvitation::NON_UTILISEE;
+        $this->etatPresence = EtatPresence::ABSENT;
         $this->codePublic = self::generateCodePublic();
         $this->historiqueScans = new ArrayCollection();
     }
@@ -247,6 +259,55 @@ class Invitation
         $this->touch();
 
         return $this;
+    }
+
+    public function getEtatPresence(): EtatPresence
+    {
+        return $this->etatPresence;
+    }
+
+    public function setEtatPresence(EtatPresence $etatPresence): static
+    {
+        $this->etatPresence = $etatPresence;
+        $this->touch();
+
+        return $this;
+    }
+
+    public function getLastEntryAt(): ?\DateTimeImmutable
+    {
+        return $this->lastEntryAt;
+    }
+
+    public function setLastEntryAt(?\DateTimeImmutable $lastEntryAt): static
+    {
+        $this->lastEntryAt = $lastEntryAt;
+        $this->touch();
+
+        return $this;
+    }
+
+    public function getLastExitAt(): ?\DateTimeImmutable
+    {
+        return $this->lastExitAt;
+    }
+
+    public function setLastExitAt(?\DateTimeImmutable $lastExitAt): static
+    {
+        $this->lastExitAt = $lastExitAt;
+        $this->touch();
+
+        return $this;
+    }
+
+    public function isPresent(): bool
+    {
+        return $this->etatPresence === EtatPresence::PRESENT;
+    }
+
+    public function isExited(): bool
+    {
+        return $this->etatPresence === EtatPresence::SORTI;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

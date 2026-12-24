@@ -18,3 +18,8 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+# Docker et sauvegardes
+/backup/
+/.env.docker
+/.dockerignore

@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Entity\Invitation;
 use App\Entity\Utilisateur;
+use App\Enum\EtatPresence;
 use App\Enum\StatutInvitation;
 use App\Form\InvitationImportType;
 use App\Form\InvitationType;
@@ -360,7 +361,10 @@ final class InvitationController extends AbstractController
 
         $invitation
             ->setStatut(StatutInvitation::NON_UTILISEE)
-            ->setUsedAt(null);
+            ->setEtatPresence(EtatPresence::ABSENT)
+            ->setUsedAt(null)
+            ->setLastEntryAt(null)
+            ->setLastExitAt(null);
 
         $entityManager->flush();
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Enum\ResultatScan;
+use App\Enum\TypeScan;
 use App\Repository\HistoriqueScanRepository;
 use App\Repository\UtilisateurRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,6 +32,8 @@ final class HistoriqueController extends AbstractController
         $query = trim((string) $request->query->get('q', ''));
         $resultatParam = trim((string) $request->query->get('resultat', ''));
         $resultat = $resultatParam !== '' ? ResultatScan::tryFrom($resultatParam) : null;
+        $typeParam = strtoupper(trim((string) $request->query->get('type', '')));
+        $typeScan = $typeParam !== '' ? TypeScan::tryFrom($typeParam) : null;
         $agentId = $request->query->getInt('agent', 0);
         $page = max(1, $request->query->getInt('page', 1));
 
@@ -40,6 +43,7 @@ final class HistoriqueController extends AbstractController
             agentId: $agentId > 0 ? $agentId : null,
             page: $page,
             limit: 20,
+            typeScan: $typeScan,
         );
 
         return $this->render('historique/index.html.twig', [
@@ -49,6 +53,8 @@ final class HistoriqueController extends AbstractController
             'pages' => $result['pages'],
             'q' => $query,
             'resultatFilter' => $resultatParam,
+            'typeFilter' => $typeParam,
+            'types' => TypeScan::cases(),
             'agentFilter' => $agentId,
             'resultats' => ResultatScan::cases(),
             'utilisateurs' => $utilisateurRepository->findAllOrdered(),

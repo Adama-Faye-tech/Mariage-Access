@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * Liste officielle des invités du mariage de Mr & Mrs Fall (25 décembre 2026 — Dakar).
- * Source : classeur Excel fourni (185 contacts "Contacts A-Z" + 4 "Sans numéro" + 12 nouveaux ajouts = 201 invités).
+ * Source : classeur Excel fourni (185 contacts "Contacts A-Z" + 4 "Sans numéro" + 12 ajouts + 48 nouveaux invités = 249 invités).
  *
  * Chaque entrée produit une invitation unique avec un jeton cryptographique aléatoire
  * dont seule l'empreinte SHA-256 est stockée dans MySQL.
@@ -218,4 +218,57 @@ return [
     ['nom' => 'Tidiane', 'telephone' => '+221777126113', 'note' => null],
     ['nom' => 'Oumou Tidiane', 'telephone' => '+221776274274', 'note' => null],
     ['nom' => 'Marem Tidiane', 'telephone' => '+221779580138', 'note' => null],
+
+    // --- Nouvelle vague : premiers contacts, Invités Aida, autres & photographes (48 nouveaux invités, classés A-Z) ---
+    // 7 doublons de numéros ignorés : Abdoul Maham Niang (+221776793320), Aminata Gackou (+12674321925),
+    // Khady Ndoye (+33769182114), Marieme Ba (+33609368812), Adja Diaffé Mbodj (+221778750082),
+    // Fat Kane (+221776230301), Bébé Wane (+221775563811).
+    ['nom' => 'Abdou Rahmane Barki Bocoum', 'telephone' => '+221773951313', 'note' => null],
+    ['nom' => 'Abdourahmane Bocoum', 'telephone' => '+221781831868', 'note' => 'Invité Aida — 4 accompagnants (+4)'],
+    ['nom' => 'Absa Samb', 'telephone' => '+19372518298', 'note' => 'Invité Aida'],
+    ['nom' => 'Adama Traoré', 'telephone' => '+221773767399', 'note' => null],
+    ['nom' => 'Aicha Dieng', 'telephone' => '+221771216819', 'note' => null],
+    ['nom' => 'Aly Thioub', 'telephone' => '+221777622348', 'note' => null],
+    ['nom' => 'Amadou Tidiane Niang', 'telephone' => '+221774385864', 'note' => null],
+    ['nom' => 'Aminata Gueye', 'telephone' => '+33695843525', 'note' => 'Invité Aida'],
+    ['nom' => 'Amsata Diagne', 'telephone' => '+221776689197', 'note' => null],
+    ['nom' => 'Anaja Law', 'telephone' => '+12676328618', 'note' => 'Invité Aida'],
+    ['nom' => 'Anita Monteiro', 'telephone' => '+221764019411', 'note' => 'Photographe'],
+    ['nom' => 'Babacar Diagne', 'telephone' => '+221777889805', 'note' => 'Photographe'],
+    ['nom' => 'Bachir Bocum', 'telephone' => '+221777241700', 'note' => null],
+    ['nom' => 'Bigué Ndiaye', 'telephone' => '+221774577234', 'note' => null],
+    ['nom' => 'Bintou Aïdara', 'telephone' => null, 'note' => 'Invité Aida — Numéro non communiqué'],
+    ['nom' => 'Dame Mboup', 'telephone' => '+221776472488', 'note' => null],
+    ['nom' => 'Djibril Kebe', 'telephone' => '+221774135874', 'note' => null],
+    ['nom' => 'Fadel Bocum', 'telephone' => '+221764159147', 'note' => null],
+    ['nom' => 'Fama Gaye Mbodj', 'telephone' => '+221775577974', 'note' => null],
+    ['nom' => 'Fatou Badji', 'telephone' => '+221711767263', 'note' => null],
+    ['nom' => 'Fatou Sarr', 'telephone' => '+221779396480', 'note' => null],
+    ['nom' => 'Fatoumata Bintou Aidara', 'telephone' => '+221778006134', 'note' => null],
+    ['nom' => 'Jamila Souidi', 'telephone' => '+221776699152', 'note' => 'Invité Aida'],
+    ['nom' => 'Karim Mbodj', 'telephone' => '+221785196687', 'note' => 'Invité Aida'],
+    ['nom' => 'Khadim Diaw', 'telephone' => '+221778805060', 'note' => null],
+    ['nom' => 'Maïmouna Tounkara', 'telephone' => '+221775086918', 'note' => null],
+    ['nom' => 'Mame Cheikh', 'telephone' => '+221782018327', 'note' => null],
+    ['nom' => 'Mame Seye Diop', 'telephone' => '+221778172401', 'note' => null],
+    ['nom' => 'Marieme', 'telephone' => null, 'note' => 'Numéro non communiqué'],
+    ['nom' => 'Mary Madjiguene Dionne', 'telephone' => '+221772075200', 'note' => 'Invité Aida'],
+    ['nom' => 'Mohamed Kane', 'telephone' => '+221766037546', 'note' => 'Invité Aida'],
+    ['nom' => 'Natta Gueye', 'telephone' => '+221775344440', 'note' => null],
+    ['nom' => 'Ndeye Coumba Cissé', 'telephone' => '+221775269219', 'note' => null],
+    ['nom' => 'Ndeye Penda Ndionge', 'telephone' => '+221773684686', 'note' => null],
+    ['nom' => 'Nene Aidara', 'telephone' => '+221784722166', 'note' => null],
+    ['nom' => 'Oumy Diouf Lambaye', 'telephone' => '+221777840539', 'note' => null],
+    ['nom' => 'Papi Ba', 'telephone' => '+221773488627', 'note' => null],
+    ['nom' => 'Papi Kandji', 'telephone' => '+221778683546', 'note' => null],
+    ['nom' => 'Pierre Nathanael Kor', 'telephone' => '+221774882281', 'note' => 'Photographe'],
+    ['nom' => 'Rokhaya Nar', 'telephone' => '+221773675644', 'note' => null],
+    ['nom' => 'Saliou Bocoum', 'telephone' => '+221776112414', 'note' => null],
+    ['nom' => 'Sandrine Krawckzyk', 'telephone' => '+33755193027', 'note' => 'Invité Aida'],
+    ['nom' => 'Seynabou Gueye', 'telephone' => '+221775120915', 'note' => null],
+    ['nom' => 'Sokhna Dia', 'telephone' => '+221774548182', 'note' => null],
+    ['nom' => 'Tabara Ndiaye', 'telephone' => '+221775128632', 'note' => null],
+    ['nom' => 'Tiffany Davis', 'telephone' => '+18037958040', 'note' => 'Invité Aida'],
+    ['nom' => 'Youssou Mbodj', 'telephone' => '+221776795580', 'note' => 'Invité Aida'],
+    ['nom' => 'Zainabou Dabo', 'telephone' => '+12674693034', 'note' => 'Invité Aida'],
 ];

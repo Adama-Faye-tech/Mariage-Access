@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\HistoriqueScan;
 use App\Entity\Utilisateur;
 use App\Enum\ResultatScan;
+use App\Enum\TypeScan;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -29,6 +30,7 @@ class HistoriqueScanRepository extends ServiceEntityRepository
         ?int $agentId = null,
         int $page = 1,
         int $limit = 20,
+        ?TypeScan $typeScan = null,
     ): array {
         $page = max(1, $page);
         $limit = max(1, min(100, $limit));
@@ -49,6 +51,11 @@ class HistoriqueScanRepository extends ServiceEntityRepository
         if ($resultat !== null) {
             $qb->andWhere('h.resultat = :resultat')
                 ->setParameter('resultat', $resultat);
+        }
+
+        if ($typeScan !== null) {
+            $qb->andWhere('h.typeScan = :typeScan')
+                ->setParameter('typeScan', $typeScan);
         }
 
         if ($agentId !== null && $agentId > 0) {
@@ -104,7 +111,7 @@ class HistoriqueScanRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    /** @return array{total: int, valides: int, refuses: int, deja_utilisees: int} */
+    /** @return array{total: int, valides: int, reentrees: int, sorties: int, refuses: int, deja_utilisees: int} */
     public function getStatistiques(): array
     {
         $rows = $this->createQueryBuilder('h')
@@ -114,6 +121,8 @@ class HistoriqueScanRepository extends ServiceEntityRepository
             ->getArrayResult();
 
         $valides = 0;
+        $reentrees = 0;
+        $sorties = 0;
         $dejaUtilisees = 0;
         $refuses = 0;
 
@@ -123,19 +132,23 @@ class HistoriqueScanRepository extends ServiceEntityRepository
                 : ResultatScan::tryFrom((string) $row['resultat']);
             $count = (int) $row['total'];
 
-            if ($res === ResultatScan::VALIDE) {
-                $valides = $count;
-            } else {
-                $refuses += $count;
-                if ($res === ResultatScan::DEJA_UTILISEE) {
-                    $dejaUtilisees = $count;
-                }
-            }
+            match ($res) {
+                ResultatScan::VALIDE => $valides = $count,
+                ResultatScan::REENTREE_VALIDEE => $reentrees = $count,
+                ResultatScan::SORTIE_VALIDEE => $sorties = $count,
+                ResultatScan::DEJA_PRESENT, ResultatScan::DEJA_UTILISEE => (static function () use (&$dejaUtilisees, &$refuses, $count): void {
+                    $dejaUtilisees += $count;
+                    $refuses += $count;
+                })(),
+                default => $refuses += $count,
+            };
         }
 
         return [
-            'total' => $valides + $refuses,
-            'valides' => $valides,
+            'total' => $valides + $reentrees + $sorties + $refuses,
+            'valides' => $valides + $reentrees,
+            'reentrees' => $reentrees,
+            'sorties' => $sorties,
             'refuses' => $refuses,
             'deja_utilisees' => $dejaUtilisees,
         ];

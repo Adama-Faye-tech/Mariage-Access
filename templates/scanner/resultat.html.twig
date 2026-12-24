@@ -5,13 +5,16 @@
 {% block container_class %}container-narrow{% endblock %}
 
 {% block body %}
-{% set cssClass = scan.resultat.isAllowed ? 'result-valide' : (scan.resultat.value == 'DEJA_UTILISEE' ? 'result-deja' : 'result-refuse') %}
+{% set cssClass = scan.resultat.isAllowed
+    ? (scan.resultat.value == 'SORTIE_VALIDEE' ? 'result-deja' : 'result-valide')
+    : (scan.resultat.value in ['DEJA_PRESENT', 'DEJA_UTILISEE', 'NON_PRESENT'] ? 'result-deja' : 'result-refuse')
+%}
 
 <div class="scanner-result {{ cssClass }}" style="padding: 2.5rem 1.75rem;">
-    <div style="font-size: 3.5rem; line-height: 1; margin-bottom: 0.6rem;">
-        {{ scan.resultat.isAllowed ? '✓' : '✕' }}
+    <div class="eyebrow" style="color: inherit;">{{ scan.typeScan.posteLabel }}</div>
+    <div style="font-size: 3.5rem; line-height: 1; margin: 0.45rem 0;">
+        {{ scan.resultat.isAllowed ? (scan.resultat.value == 'SORTIE_VALIDEE' ? '↑' : '✓') : '✕' }}
     </div>
-    <div class="eyebrow" style="color: inherit;">Résultat du contrôle</div>
     <h1 style="color: inherit; font-size: clamp(1.7rem, 4vw, 2.3rem); margin-bottom: 0.35rem;">
         {{ scan.resultat.label }}
     </h1>
@@ -21,27 +24,44 @@
 
     {% if scan.invitation %}
         <div class="scanner-result-guest">{{ scan.invitation.nomInvite }}</div>
-        {% if scan.invitation.tableLabel %}
-            <div style="font-weight: 600; color: var(--dark-soft); margin-bottom: 0.4rem;">{{ scan.invitation.tableLabel }}</div>
-        {% endif %}
-        <div class="form-help" style="margin-bottom: 1rem;">Référence : {{ scan.invitation.codePublic }}</div>
+        <div style="display:flex; flex-wrap:wrap; gap:0.5rem; justify-content:center; align-items:center; margin:0.6rem 0 0.9rem;">
+            <span>Réf. : <strong class="code-chip">{{ scan.invitation.codePublic }}</strong></span>
+            {% if scan.invitation.tableLabel %}
+                <span>Table : <strong>{{ scan.invitation.tableLabel }}</strong></span>
+            {% endif %}
+            <span class="badge {{ scan.invitation.etatPresence.badgeClass }}">
+                État actuel : {{ scan.invitation.etatPresence.label }}
+            </span>
+        </div>
     {% endif %}
 
     <p style="font-size: 0.95rem;">{{ scan.message }}</p>
+
+    {% if scan.invitation and scan.resultat.isAllowed %}
+        <div style="margin:0.85rem auto 0; max-width:440px; padding:0.7rem 0.9rem; border-radius:8px; background:rgba(255,255,255,0.75); border:1px solid currentColor; font-size:0.86rem; font-weight:600;">
+            ⚠ Vérifiez visuellement que « {{ scan.invitation.nomInvite }} » correspond à la personne présente.
+        </div>
+    {% endif %}
 </div>
 
 <div class="card" style="margin-top: 1.25rem;">
     <dl class="detail-list">
+        <dt>Poste de contrôle</dt>
+        <dd><span class="badge {{ scan.typeScan.badgeClass }}">{{ scan.typeScan.posteLabel }}</span></dd>
         <dt>Date du scan</dt>
         <dd>{{ scan.scannedAt|date('d/m/Y à H:i:s') }}</dd>
         <dt>Contrôlé par</dt>
         <dd>{{ scan.agent ? scan.agent.nom : '—' }}</dd>
-        <dt>Statut</dt>
+        <dt>Résultat</dt>
         <dd><span class="badge {{ scan.resultat.badgeClass }}">{{ scan.resultat.label }}</span></dd>
+        {% if scan.invitation %}
+            <dt>État actuel</dt>
+            <dd><span class="badge {{ scan.invitation.etatPresence.badgeClass }}">{{ scan.invitation.etatPresence.label }}</span></dd>
+        {% endif %}
     </dl>
 
     <div class="btn-group" style="margin-top: 1.25rem;">
-        <a class="btn btn-gold" href="{{ path('app_scanner') }}">← Nouveau scan</a>
+        <a class="btn btn-gold" href="{{ path('app_scanner', {mode: scan.typeScan.value}) }}">← Nouveau scan ({{ scan.typeScan.label }})</a>
         {% if is_granted('ROLE_ADMIN') %}
             <a class="btn btn-outline" href="{{ path('app_historique') }}">Voir l'historique</a>
             {% if scan.invitation %}
