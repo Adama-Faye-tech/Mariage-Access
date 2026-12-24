@@ -20,7 +20,7 @@ RUN composer install --no-dev --prefer-dist --no-interaction \
     --optimize-autoloader --no-scripts \
     && APP_SECRET=build-only-secret \
        DATABASE_URL="mysql://app:app@database:3306/app?serverVersion=9.7.1&charset=utf8mb4" \
-       php bin/console asset-map:compile --env=prod \
+       php bin/console importmap:install --env=prod --no-interaction \
     && mkdir -p var/qrcodes var/cache var/log \
     && chown -R www-data:www-data var
 
@@ -31,4 +31,5 @@ RUN sed -i 's/\r$//' /usr/local/bin/entrypoint.sh \
 EXPOSE 9000
 ENTRYPOINT ["sh", "/usr/local/bin/entrypoint.sh"]
 CMD ["php-fpm"]
+
 
