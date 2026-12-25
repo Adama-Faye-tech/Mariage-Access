@@ -156,6 +156,54 @@ class InvitationRepository extends ServiceEntityRepository
     }
 
     /**
+     * Vérifie si un numéro de téléphone normalisé (indicatif +221 ajouté si 9 chiffres)
+     * existe déjà sur une autre invitation (tous dossiers confondus).
+     */
+    public function findDuplicateByPhone(?string $telephone, ?int $excludeId = null): ?Invitation
+    {
+        $target = self::normalizePhone($telephone);
+        if ($target === '') {
+            return null;
+        }
+
+        $qb = $this->createQueryBuilder('i')
+            ->where('i.telephone IS NOT NULL')
+            ->andWhere('i.telephone <> :empty')
+            ->setParameter('empty', '');
+
+        if ($excludeId !== null) {
+            $qb->andWhere('i.id <> :excludeId')
+                ->setParameter('excludeId', $excludeId);
+        }
+
+        /** @var list<Invitation> $rows */
+        $rows = $qb->getQuery()->getResult();
+        foreach ($rows as $row) {
+            if (self::normalizePhone($row->getTelephone()) === $target) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    public static function normalizePhone(?string $telephone): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) ($telephone ?? '')) ?? '';
+        if ($digits === '') {
+            return '';
+        }
+        if (str_starts_with($digits, '00')) {
+            $digits = substr($digits, 2);
+        }
+        if (strlen($digits) === 9) {
+            $digits = '221' . $digits;
+        }
+
+        return $digits;
+    }
+
+    /**
      * Retourne toutes les invitations (ou uniquement celles d'un dossier donné), triées A-Z.
      *
      * @return list<Invitation>

@@ -69,6 +69,7 @@ final class InvitationController extends AbstractController
     public function new(
         Request $request,
         EntityManagerInterface $entityManager,
+        InvitationRepository $invitationRepository,
         QrCodeService $qrCodeService,
     ): Response {
         $invitation = new Invitation();
@@ -76,6 +77,25 @@ final class InvitationController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $duplicate = $invitationRepository->findDuplicateByPhone($invitation->getTelephone());
+            if ($duplicate !== null) {
+                $this->addFlash(
+                    'danger',
+                    sprintf(
+                        'Ce numéro de téléphone est déjà attribué à %s (%s%s). Chaque numéro doit être unique.',
+                        $duplicate->getNomInvite(),
+                        $duplicate->getCodePublic(),
+                        $duplicate->getDossier() ? ' — dossier ' . $duplicate->getDossier() : '',
+                    )
+                );
+
+                return $this->render('invitation/form.html.twig', [
+                    'form' => $form,
+                    'invitation' => $invitation,
+                    'isEdit' => false,
+                ]);
+            }
+
             $user = $this->getUser();
             if ($user instanceof Utilisateur) {
                 $invitation->setCreatedBy($user);
@@ -189,11 +209,31 @@ final class InvitationController extends AbstractController
         Invitation $invitation,
         Request $request,
         EntityManagerInterface $entityManager,
+        InvitationRepository $invitationRepository,
     ): Response {
         $form = $this->createForm(InvitationType::class, $invitation);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            $duplicate = $invitationRepository->findDuplicateByPhone($invitation->getTelephone(), $invitation->getId());
+            if ($duplicate !== null) {
+                $this->addFlash(
+                    'danger',
+                    sprintf(
+                        'Ce numéro de téléphone est déjà attribué à %s (%s%s). Chaque numéro doit être unique.',
+                        $duplicate->getNomInvite(),
+                        $duplicate->getCodePublic(),
+                        $duplicate->getDossier() ? ' — dossier ' . $duplicate->getDossier() : '',
+                    )
+                );
+
+                return $this->render('invitation/form.html.twig', [
+                    'form' => $form,
+                    'invitation' => $invitation,
+                    'isEdit' => true,
+                ]);
+            }
+
             $invitation->touch();
             $entityManager->flush();
 
