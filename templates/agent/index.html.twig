@@ -12,6 +12,34 @@
     <a class="btn btn-gold" href="{{ path('app_agent_new') }}">+ Nouvel agent</a>
 </div>
 
+<div class="kpi-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:0.9rem; margin-bottom:1.1rem;">
+    <div class="card" style="padding:1rem 1.15rem;">
+        <div class="form-help" style="text-transform:uppercase; letter-spacing:0.06em;">En ligne maintenant</div>
+        <div style="font-size:1.85rem; font-weight:700; color:#1f6f43;">{{ stats.en_ligne }}</div>
+        <div class="form-help">dont {{ stats.agents_en_ligne }} agent(s)</div>
+    </div>
+    <div class="card" style="padding:1rem 1.15rem;">
+        <div class="form-help" style="text-transform:uppercase; letter-spacing:0.06em;">Hors ligne</div>
+        <div style="font-size:1.85rem; font-weight:700; color:var(--text-muted);">{{ stats.hors_ligne }}</div>
+    </div>
+    <div class="card" style="padding:1rem 1.15rem;">
+        <div class="form-help" style="text-transform:uppercase; letter-spacing:0.06em;">Agents enregistrés</div>
+        <div style="font-size:1.85rem; font-weight:700;">{{ stats.agents }}</div>
+    </div>
+    <div class="card" style="padding:1rem 1.15rem;">
+        <div class="form-help" style="text-transform:uppercase; letter-spacing:0.06em;">Total comptes</div>
+        <div style="font-size:1.85rem; font-weight:700;">{{ stats.total }}</div>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:1rem; padding:0.75rem 1.15rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+    <div class="btn-group">
+        <a href="{{ path('app_agents') }}" class="btn btn-sm {{ filtre == '' ? 'btn-gold' : 'btn-outline' }}">Tous ({{ stats.total }})</a>
+        <a href="{{ path('app_agents', {filtre: 'en_ligne'}) }}" class="btn btn-sm {{ filtre == 'en_ligne' ? 'btn-success' : 'btn-outline' }}">🟢 En ligne ({{ stats.en_ligne }})</a>
+    </div>
+    <span class="form-help">Mise à jour automatique toutes les 30 s · Actif dans les 5 dernières minutes = <strong>En ligne</strong>.</span>
+</div>
+
 <div class="table-wrap">
     <table>
         <thead>
@@ -19,13 +47,17 @@
                 <th>Nom</th>
                 <th>E-mail</th>
                 <th>Rôle</th>
-                <th>Statut</th>
-                <th>Créé le</th>
+                <th>Connexion</th>
+                <th>Dernière activité</th>
+                <th>Scans</th>
+                <th>Statut compte</th>
                 <th>Actions</th>
             </tr>
         </thead>
         <tbody>
             {% for u in utilisateurs %}
+                {% set online = u.isOnline %}
+                {% set st = scanStats[u.id] ?? null %}
                 <tr>
                     <td><strong>{{ u.nom }}</strong></td>
                     <td>{{ u.email }}</td>
@@ -37,13 +69,39 @@
                         {% endif %}
                     </td>
                     <td>
+                        {% if online %}
+                            <span class="badge badge-success">● En ligne</span>
+                        {% else %}
+                            <span class="badge badge-neutral">○ Hors ligne</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.lastSeenAt %}
+                            <div>{{ u.lastSeenAt|date('d/m/Y H:i:s') }}</div>
+                            {% if u.lastLoginAt %}
+                                <div class="form-help">Connexion : {{ u.lastLoginAt|date('d/m/Y H:i') }}</div>
+                            {% endif %}
+                        {% else %}
+                            <span class="form-help">Jamais connecté</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if st %}
+                            <strong>{{ st.total }}</strong>
+                            {% if st.lastScanAt %}
+                                <div class="form-help">Dernier : {{ st.lastScanAt|date('d/m H:i') }}</div>
+                            {% endif %}
+                        {% else %}
+                            <span class="form-help">0</span>
+                        {% endif %}
+                    </td>
+                    <td>
                         {% if u.isActive %}
                             <span class="badge badge-success">Actif</span>
                         {% else %}
                             <span class="badge badge-danger">Désactivé</span>
                         {% endif %}
                     </td>
-                    <td>{{ u.createdAt|date('d/m/Y') }}</td>
                     <td>
                         <div class="btn-group">
                             <a class="btn btn-outline btn-sm" href="{{ path('app_agent_edit', {id: u.id}) }}">Modifier</a>
@@ -64,10 +122,26 @@
                 </tr>
             {% else %}
                 <tr>
-                    <td colspan="6" class="empty-state">Aucun utilisateur enregistré.</td>
+                    <td colspan="8" class="empty-state">
+                        {% if filtre == 'en_ligne' %}
+                            Aucun compte connecté actuellement.
+                        {% else %}
+                            Aucun utilisateur enregistré.
+                        {% endif %}
+                    </td>
                 </tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+    setInterval(() => {
+        if (document.visibilityState === 'visible') {
+            window.location.reload();
+        }
+    }, 30000);
+</script>
 {% endblock %}

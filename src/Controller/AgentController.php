@@ -8,6 +8,7 @@ use App\Entity\Utilisateur;
 use App\Form\AgentCreateType;
 use App\Form\AgentEditType;
 use App\Repository\UtilisateurRepository;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,10 +27,74 @@ final class AgentController extends AbstractController
     }
 
     #[Route('/admin/agents', name: 'app_agents', methods: ['GET'])]
-    public function index(UtilisateurRepository $utilisateurRepository): Response
-    {
+    public function index(
+        Request $request,
+        UtilisateurRepository $utilisateurRepository,
+        Connection $connection,
+    ): Response {
+        $filtre = trim((string) $request->query->get('filtre', ''));
+        $allUsers = $utilisateurRepository->findAllOrdered();
+
+        // Statistiques réelles de scans par utilisateur
+        $scanRows = $connection->fetchAllAssociative(
+            'SELECT agent_id, COUNT(*) AS total_scans, MAX(scanned_at) AS last_scan_at FROM historique_scan WHERE agent_id IS NOT NULL GROUP BY agent_id'
+        );
+        $scanStats = [];
+        foreach ($scanRows as $r) {
+            $scanStats[(int) $r['agent_id']] = [
+                'total' => (int) $r['total_scans'],
+                'lastScanAt' => $r['last_scan_at'] !== null ? new \DateTimeImmutable((string) $r['last_scan_at']) : null,
+            ];
+        }
+
+        // Trie les utilisateurs en ligne en premier, puis par dernière activité décroissante
+        usort($allUsers, static function (Utilisateur $a, Utilisateur $b): int {
+            $onlineCmp = (int) $b->isOnline() <=> (int) $a->isOnline();
+            if ($onlineCmp !== 0) {
+                return $onlineCmp;
+            }
+            $aTs = $a->getLastSeenAt()?->getTimestamp() ?? 0;
+            $bTs = $b->getLastSeenAt()?->getTimestamp() ?? 0;
+            if ($aTs !== $bTs) {
+                return $bTs <=> $aTs;
+            }
+
+            return $b->getCreatedAt()->getTimestamp() <=> $a->getCreatedAt()->getTimestamp();
+        });
+
+        $totalComptes = count($allUsers);
+        $totalAgents = 0;
+        $totalEnLigne = 0;
+        $agentsEnLigne = 0;
+
+        foreach ($allUsers as $u) {
+            $isOnline = $u->isOnline();
+            if ($isOnline) {
+                ++$totalEnLigne;
+            }
+            if (!$u->isAdmin()) {
+                ++$totalAgents;
+                if ($isOnline) {
+                    ++$agentsEnLigne;
+                }
+            }
+        }
+
+        $utilisateurs = $filtre === 'en_ligne'
+            ? array_values(array_filter($allUsers, static fn (Utilisateur $u): bool => $u->isOnline()))
+            : $allUsers;
+
         return $this->render('agent/index.html.twig', [
-            'utilisateurs' => $utilisateurRepository->findAllOrdered(),
+            'utilisateurs' => $utilisateurs,
+            'scanStats' => $scanStats,
+            'filtre' => $filtre,
+            'stats' => [
+                'total' => $totalComptes,
+                'agents' => $totalAgents,
+                'en_ligne' => $totalEnLigne,
+                'agents_en_ligne' => $agentsEnLigne,
+                'hors_ligne' => $totalComptes - $totalEnLigne,
+            ],
         ]);
     }
 

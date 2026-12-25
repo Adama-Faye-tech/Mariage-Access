@@ -423,6 +423,16 @@
             manualInput.value = '';
         });
 
+        // Signal de présence léger toutes les 60 s pour apparaître « En ligne » côté administrateur
+        const pingUrl = {{ path('app_scanner_ping')|json_encode|raw }};
+        const sendPresencePing = () => {
+            if (navigator.onLine && document.visibilityState === 'visible') {
+                fetch(pingUrl, { method: 'POST', credentials: 'same-origin', cache: 'no-store' }).catch(() => {});
+            }
+        };
+        sendPresencePing();
+        setInterval(sendPresencePing, 60000);
+
         window.addEventListener('beforeunload', () => {
             if (html5QrCode && isScanning) {
                 html5QrCode.stop().catch(() => {});

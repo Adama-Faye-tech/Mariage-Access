@@ -16,6 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: UtilisateurRepository::class)]
 #[ORM\Table(name: 'utilisateur')]
 #[ORM\UniqueConstraint(name: 'uniq_utilisateur_email', columns: ['email'])]
+#[ORM\Index(name: 'idx_utilisateur_last_seen', columns: ['last_seen_at'])]
 #[UniqueEntity(fields: ['email'], message: 'Un compte existe déjà avec cette adresse e-mail.')]
 class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 {
@@ -50,6 +51,12 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(type: 'datetime_immutable')]
     private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $lastLoginAt = null;
+
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $lastSeenAt = null;
 
     /** @var Collection<int, Invitation> */
     #[ORM\OneToMany(targetEntity: Invitation::class, mappedBy: 'createdBy')]
@@ -180,6 +187,43 @@ class Utilisateur implements UserInterface, PasswordAuthenticatedUserInterface
         $this->createdAt = $createdAt;
 
         return $this;
+    }
+
+    public function getLastLoginAt(): ?\DateTimeImmutable
+    {
+        return $this->lastLoginAt;
+    }
+
+    public function setLastLoginAt(?\DateTimeImmutable $lastLoginAt): static
+    {
+        $this->lastLoginAt = $lastLoginAt;
+
+        return $this;
+    }
+
+    public function getLastSeenAt(): ?\DateTimeImmutable
+    {
+        return $this->lastSeenAt;
+    }
+
+    public function setLastSeenAt(?\DateTimeImmutable $lastSeenAt): static
+    {
+        $this->lastSeenAt = $lastSeenAt;
+
+        return $this;
+    }
+
+    /**
+     * Considéré comme « En ligne » s'il a eu une activité (connexion, scan, page ou ping)
+     * au cours des dernières $windowSeconds secondes (5 minutes par défaut).
+     */
+    public function isOnline(int $windowSeconds = 300): bool
+    {
+        if (!$this->isActive || $this->lastSeenAt === null) {
+            return false;
+        }
+
+        return (time() - $this->lastSeenAt->getTimestamp()) <= $windowSeconds;
     }
 
     /** @return Collection<int, Invitation> */

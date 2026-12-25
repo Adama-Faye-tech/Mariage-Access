@@ -135,6 +135,15 @@ final class ScannerController extends AbstractController
         ]);
     }
 
+    #[Route('/scanner/ping', name: 'app_scanner_ping', methods: ['POST'])]
+    public function ping(): Response
+    {
+        // Le UserActivitySubscriber met à jour last_seen_at automatiquement sur toute requête authentifiée.
+        return new Response('', Response::HTTP_NO_CONTENT, [
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, private',
+        ]);
+    }
+
     #[Route('/scanner/resultat/{id}', name: 'app_scanner_resultat', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function resultat(HistoriqueScan $historiqueScan): Response
     {
