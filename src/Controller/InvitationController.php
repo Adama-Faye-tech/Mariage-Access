@@ -398,12 +398,13 @@ final class InvitationController extends AbstractController
         return $response;
     }
 
+    #[Route('/admin/invitations/exporter-cartes-zip', name: 'app_invitation_export_cards_zip', methods: ['GET'])]
     #[Route('/admin/invitations/exporter-qr-zip', name: 'app_invitation_export_qr_zip', methods: ['GET'])]
-    public function exportQrZip(InvitationExportService $exportService): Response
+    public function exportCardsZip(InvitationExportService $exportService): Response
     {
-        @set_time_limit(120);
-        $archive = $exportService->exportAllQrToZip();
-        $filename = sprintf('qrcodes-mariage-fall-%s.zip', (new \DateTimeImmutable())->format('Y-m-d_His'));
+        @set_time_limit(300);
+        $archive = $exportService->exportAllCardsToZip();
+        $filename = sprintf('cartes-invitation-mariage-fall-%s.zip', (new \DateTimeImmutable())->format('Y-m-d_His'));
 
         $response = new BinaryFileResponse($archive['path']);
         $response->headers->set('Content-Type', 'application/zip');

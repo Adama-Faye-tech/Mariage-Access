@@ -17,7 +17,7 @@ final readonly class InvitationExportService
 {
     public function __construct(
         private InvitationRepository $invitationRepository,
-        private QrCodeService $qrCodeService,
+        private InvitationCardRendererService $cardRenderer,
         private UrlGeneratorInterface $urlGenerator,
     ) {
     }
@@ -157,12 +157,13 @@ final readonly class InvitationExportService
     }
 
     /**
-     * Crée une archive ZIP temporaire contenant tous les fichiers QR physiques associés
-     * aux invitations, nommés lisiblement : MA-XXXX-XXXX_Nom_Invite.png.
+     * Crée une archive ZIP temporaire contenant TOUTES les cartes d'invitation complètes
+     * (visuel officiel Mr & Mrs Fall + nom de l'invité + table + référence + QR code),
+     * nommées lisiblement : MA-XXXX-XXXX_Nom_Invite.jpg.
      *
      * @return array{path: string, count: int, missing: int}
      */
-    public function exportAllQrToZip(): array
+    public function exportAllCardsToZip(): array
     {
         if (!class_exists(\ZipArchive::class)) {
             throw new \RuntimeException('L\'extension PHP zip est requise pour générer l\'archive.');
@@ -171,44 +172,77 @@ final readonly class InvitationExportService
         /** @var list<Invitation> $invitations */
         $invitations = $this->invitationRepository->findBy([], ['nomInvite' => 'ASC', 'id' => 'ASC']);
 
-        $tmpFile = tempnam(sys_get_temp_dir(), 'ma_qr_zip_');
+        $tmpFile = tempnam(sys_get_temp_dir(), 'ma_cards_zip_');
         if ($tmpFile === false) {
             throw new \RuntimeException('Impossible de créer l\'archive temporaire ZIP.');
         }
 
+        $workDir = sys_get_temp_dir() . '/ma_cards_' . bin2hex(random_bytes(8));
+        if (!mkdir($workDir, 0700, true) && !is_dir($workDir)) {
+            @unlink($tmpFile);
+            throw new \RuntimeException('Impossible de créer le dossier temporaire des cartes.');
+        }
+
         $zip = new \ZipArchive();
         if ($zip->open($tmpFile, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            @rmdir($workDir);
             @unlink($tmpFile);
             throw new \RuntimeException('Impossible d\'ouvrir l\'archive ZIP en écriture.');
         }
 
         $added = 0;
         $missing = 0;
+        $tempFiles = [];
 
-        foreach ($invitations as $invitation) {
-            $qrPath = $this->qrCodeService->getQrFilePath($invitation);
-            if ($qrPath === null || !is_file($qrPath)) {
-                ++$missing;
-                continue;
+        try {
+            foreach ($invitations as $invitation) {
+                $rendered = $this->cardRenderer->renderCardForInvitation($invitation, 'jpg');
+                if ($rendered === null) {
+                    ++$missing;
+                    continue;
+                }
+
+                $slug = (string) preg_replace('/[^a-zA-Z0-9]+/', '_', $invitation->getNomInvite());
+                $slug = trim($slug, '_') ?: 'invite';
+                $slug = substr($slug, 0, 60);
+                $entryName = sprintf('%s_%s.%s', $invitation->getCodePublic(), $slug, $rendered['extension']);
+                $cardPath = $workDir . '/' . $entryName;
+
+                if (file_put_contents($cardPath, $rendered['data']) === false) {
+                    ++$missing;
+                    continue;
+                }
+                $tempFiles[] = $cardPath;
+
+                // Stocke les JPEG déjà compressés sans recompression CPU inutile
+                if ($zip->addFile($cardPath, $entryName)) {
+                    $zip->setCompressionName($entryName, \ZipArchive::CM_STORE);
+                    ++$added;
+                }
             }
 
-            $slug = (string) preg_replace('/[^a-zA-Z0-9]+/', '_', $invitation->getNomInvite());
-            $slug = trim($slug, '_') ?: 'invite';
-            $slug = substr($slug, 0, 60);
-            $ext = $this->qrCodeService->getQrExtension($invitation);
-            $entryName = sprintf('%s_%s.%s', $invitation->getCodePublic(), $slug, $ext);
-
-            if ($zip->addFile($qrPath, $entryName)) {
-                ++$added;
+            $zip->close();
+        } finally {
+            foreach ($tempFiles as $f) {
+                @unlink($f);
             }
+            @rmdir($workDir);
         }
-
-        $zip->close();
 
         return [
             'path' => $tmpFile,
             'count' => $added,
             'missing' => $missing,
         ];
+    }
+
+    /**
+     * Alias conservé pour compatibilité : exporte les cartes complètes.
+     *
+     * @return array{path: string, count: int, missing: int}
+     */
+    public function exportAllQrToZip(): array
+    {
+        return $this->exportAllCardsToZip();
     }
 }
