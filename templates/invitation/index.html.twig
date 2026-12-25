@@ -10,21 +10,62 @@
         <p class="subtitle">{{ stats.total }} invitation(s) · {{ stats.utilisees }} utilisée(s) · {{ stats.attente }} en attente · {{ stats.revoquees }} révoquée(s).</p>
     </div>
     <div class="btn-group">
-        <a class="btn btn-outline" href="{{ path('app_invitation_export') }}">Exporter Excel (.xlsx)</a>
-        <a class="btn btn-outline" href="{{ path('app_invitation_export_cards_zip') }}">Exporter cartes (ZIP)</a>
+        {% if dossierFilter != '' %}
+            <a class="btn btn-outline" href="{{ path('app_invitation_export', {dossier: dossierFilter}) }}">Exporter ce dossier (.xlsx)</a>
+            <a class="btn btn-gold" href="{{ path('app_invitation_export_cards_zip', {dossier: dossierFilter}) }}">Exporter cartes du dossier (ZIP)</a>
+        {% else %}
+            <a class="btn btn-outline" href="{{ path('app_invitation_export') }}">Exporter Excel (.xlsx)</a>
+            <a class="btn btn-outline" href="{{ path('app_invitation_export_cards_zip') }}">Exporter cartes (ZIP)</a>
+        {% endif %}
         <a class="btn btn-outline" href="{{ path('app_invitation_import') }}">Importer Excel</a>
         <a class="btn btn-gold" href="{{ path('app_invitation_new') }}">+ Nouvelle invitation</a>
     </div>
 </div>
+
+{% if dossiers is not empty %}
+<div class="card" style="margin-bottom: 1rem; padding: 0.9rem 1.15rem;">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem;">
+            <strong style="font-size:0.85rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--text-muted); margin-right:0.25rem;">Dossiers :</strong>
+            <a href="{{ path('app_invitations') }}" class="btn btn-sm {{ dossierFilter == '' ? 'btn-gold' : 'btn-outline' }}">
+                Tous ({{ stats.total }})
+            </a>
+            {% for d in dossiers %}
+                <a href="{{ path('app_invitations', {dossier: d.dossier}) }}" class="btn btn-sm {{ dossierFilter == d.dossier ? 'btn-gold' : 'btn-outline' }}">
+                    📁 {{ d.dossier }} ({{ d.total }})
+                </a>
+            {% endfor %}
+        </div>
+        {% if dossierFilter != '' %}
+            <div class="btn-group">
+                <a class="btn btn-sm btn-gold" href="{{ path('app_invitation_export_cards_zip', {dossier: dossierFilter}) }}">
+                    ⬇ Cartes « {{ dossierFilter }} » (ZIP)
+                </a>
+                <a class="btn btn-sm btn-outline" href="{{ path('app_invitation_export', {dossier: dossierFilter}) }}">
+                    ⬇ Excel « {{ dossierFilter }} »
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
 
 <form method="get" action="{{ path('app_invitations') }}" class="filter-bar">
     <input
         type="search"
         name="q"
         value="{{ q }}"
-        placeholder="Rechercher par nom, téléphone, table ou référence..."
+        placeholder="Rechercher par nom, téléphone, dossier, table ou référence..."
         aria-label="Rechercher une invitation"
     >
+    {% if dossiers is not empty %}
+        <select name="dossier" aria-label="Filtrer par dossier">
+            <option value="">Tous les dossiers</option>
+            {% for d in dossiers %}
+                <option value="{{ d.dossier }}" {{ dossierFilter == d.dossier ? 'selected' }}>{{ d.dossier }} ({{ d.total }})</option>
+            {% endfor %}
+        </select>
+    {% endif %}
     <select name="statut" aria-label="Filtrer par statut">
         <option value="">Tous les statuts</option>
         {% for s in statuts %}
@@ -32,7 +73,7 @@
         {% endfor %}
     </select>
     <button type="submit" class="btn">Filtrer</button>
-    {% if q != '' or statutFilter != '' %}
+    {% if q != '' or statutFilter != '' or dossierFilter != '' %}
         <a href="{{ path('app_invitations') }}" class="btn btn-outline">Réinitialiser</a>
     {% endif %}
 </form>
@@ -83,7 +124,12 @@
                             <a href="{{ path('app_invitation_show', {id: invitation.id}) }}" style="font-weight: 600;">
                                 {{ invitation.nomInvite }}
                             </a>
-                            <div class="form-help"><span class="code-chip" style="font-size:0.72rem;">{{ invitation.codePublic }}</span></div>
+                            <div class="form-help">
+                                <span class="code-chip" style="font-size:0.72rem;">{{ invitation.codePublic }}</span>
+                                {% if invitation.dossier %}
+                                    <a href="{{ path('app_invitations', {dossier: invitation.dossier}) }}" class="badge badge-pending" style="margin-left:0.25rem; font-size:0.68rem;">📁 {{ invitation.dossier }}</a>
+                                {% endif %}
+                            </div>
                             {% if invitation.usedAt %}
                                 <div class="form-help">Entrée : {{ invitation.usedAt|date('d/m/Y H:i') }}</div>
                             {% endif %}
@@ -132,17 +178,17 @@
     {% if pages > 1 %}
         <nav class="pagination" aria-label="Pagination des invitations">
             {% if page > 1 %}
-                <a href="{{ path('app_invitations', {page: page - 1, q: q, statut: statutFilter}) }}">← Précédent</a>
+                <a href="{{ path('app_invitations', {page: page - 1, q: q, statut: statutFilter, dossier: dossierFilter}) }}">← Précédent</a>
             {% endif %}
             {% for p in 1..pages %}
                 {% if p == page %}
                     <span class="current">{{ p }}</span>
                 {% else %}
-                    <a href="{{ path('app_invitations', {page: p, q: q, statut: statutFilter}) }}">{{ p }}</a>
+                    <a href="{{ path('app_invitations', {page: p, q: q, statut: statutFilter, dossier: dossierFilter}) }}">{{ p }}</a>
                 {% endif %}
             {% endfor %}
             {% if page < pages %}
-                <a href="{{ path('app_invitations', {page: page + 1, q: q, statut: statutFilter}) }}">Suivant →</a>
+                <a href="{{ path('app_invitations', {page: page + 1, q: q, statut: statutFilter, dossier: dossierFilter}) }}">Suivant →</a>
             {% endif %}
         </nav>
     {% endif %}

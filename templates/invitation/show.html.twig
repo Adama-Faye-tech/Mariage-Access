@@ -37,6 +37,15 @@
             <dt>Téléphone</dt>
             <dd>{{ invitation.telephone ?? 'Non renseigné' }}</dd>
 
+            <dt>Dossier</dt>
+            <dd>
+                {% if invitation.dossier %}
+                    <a href="{{ path('app_invitations', {dossier: invitation.dossier}) }}"><strong>📁 {{ invitation.dossier }}</strong></a>
+                {% else %}
+                    Non classée
+                {% endif %}
+            </dd>
+
             <dt>Table / Zone</dt>
             <dd>{{ invitation.tableLabel ?? 'Non attribuée' }}</dd>
 

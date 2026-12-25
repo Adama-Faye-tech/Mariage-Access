@@ -39,6 +39,7 @@ final class InvitationController extends AbstractController
     {
         $query = trim((string) $request->query->get('q', ''));
         $statutParam = trim((string) $request->query->get('statut', ''));
+        $dossierParam = trim((string) $request->query->get('dossier', ''));
         $statut = $statutParam !== '' ? StatutInvitation::tryFrom($statutParam) : null;
         $page = max(1, $request->query->getInt('page', 1));
 
@@ -47,6 +48,7 @@ final class InvitationController extends AbstractController
             statut: $statut,
             page: $page,
             limit: 15,
+            dossier: $dossierParam !== '' ? $dossierParam : null,
         );
 
         return $this->render('invitation/index.html.twig', [
@@ -56,6 +58,8 @@ final class InvitationController extends AbstractController
             'pages' => $result['pages'],
             'q' => $query,
             'statutFilter' => $statutParam,
+            'dossierFilter' => $dossierParam,
+            'dossiers' => $invitationRepository->getDossiersSummary(),
             'statuts' => StatutInvitation::cases(),
             'stats' => $invitationRepository->getStatistiques(),
         ]);
@@ -382,11 +386,16 @@ final class InvitationController extends AbstractController
     }
 
     #[Route('/admin/invitations/exporter', name: 'app_invitation_export', methods: ['GET'])]
-    public function exportExcel(InvitationExportService $exportService): Response
+    public function exportExcel(Request $request, InvitationExportService $exportService): Response
     {
         @set_time_limit(120);
-        $tmpFile = $exportService->exportAllToExcel();
-        $filename = sprintf('invitations-mariage-fall-%s.xlsx', (new \DateTimeImmutable())->format('Y-m-d_His'));
+        $dossier = trim((string) $request->query->get('dossier', ''));
+        $dossier = $dossier !== '' ? $dossier : null;
+
+        $tmpFile = $exportService->exportAllToExcel($dossier);
+        $slug = $dossier !== null ? strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $dossier), '-')) : 'mariage-fall';
+        $slug = $slug !== '' ? $slug : 'mariage-fall';
+        $filename = sprintf('invitations-%s-%s.xlsx', $slug, (new \DateTimeImmutable())->format('Y-m-d_His'));
 
         $response = new BinaryFileResponse($tmpFile);
         $response->headers->set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -400,11 +409,16 @@ final class InvitationController extends AbstractController
 
     #[Route('/admin/invitations/exporter-cartes-zip', name: 'app_invitation_export_cards_zip', methods: ['GET'])]
     #[Route('/admin/invitations/exporter-qr-zip', name: 'app_invitation_export_qr_zip', methods: ['GET'])]
-    public function exportCardsZip(InvitationExportService $exportService): Response
+    public function exportCardsZip(Request $request, InvitationExportService $exportService): Response
     {
         @set_time_limit(300);
-        $archive = $exportService->exportAllCardsToZip();
-        $filename = sprintf('cartes-invitation-mariage-fall-%s.zip', (new \DateTimeImmutable())->format('Y-m-d_His'));
+        $dossier = trim((string) $request->query->get('dossier', ''));
+        $dossier = $dossier !== '' ? $dossier : null;
+
+        $archive = $exportService->exportAllCardsToZip($dossier);
+        $slug = $dossier !== null ? strtolower(trim((string) preg_replace('/[^a-zA-Z0-9]+/', '-', $dossier), '-')) : 'mariage-fall';
+        $slug = $slug !== '' ? $slug : 'mariage-fall';
+        $filename = sprintf('cartes-invitation-%s-%s.zip', $slug, (new \DateTimeImmutable())->format('Y-m-d_His'));
 
         $response = new BinaryFileResponse($archive['path']);
         $response->headers->set('Content-Type', 'application/zip');

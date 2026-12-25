@@ -23,22 +23,23 @@ final readonly class InvitationExportService
     }
 
     /**
-     * Génère un fichier Excel (.xlsx) temporaire contenant TOUTES les invitations en base
+     * Génère un fichier Excel (.xlsx) temporaire contenant toutes les invitations (ou celles d'un dossier)
      * (sheet 1 : Invitations A-Z, sheet 2 : Statistiques réelles).
      *
      * @return string Chemin absolu du fichier temporaire créé (à supprimer après envoi)
      */
-    public function exportAllToExcel(): string
+    public function exportAllToExcel(?string $dossier = null): string
     {
-        /** @var list<Invitation> $invitations */
-        $invitations = $this->invitationRepository->findBy([], ['nomInvite' => 'ASC', 'id' => 'ASC']);
+        $cleanDossier = ($dossier !== null && trim($dossier) !== '') ? trim($dossier) : null;
+        $invitations = $this->invitationRepository->findForExport($cleanDossier);
         $stats = $this->invitationRepository->getStatistiques();
 
         $spreadsheet = new Spreadsheet();
+        $titleSuffix = $cleanDossier !== null ? ' — Dossier ' . $cleanDossier : '';
         $spreadsheet->getProperties()
             ->setCreator('Mariage Access — Mr & Mrs Fall')
-            ->setTitle('Liste officielle des invitations — Mr & Mrs Fall')
-            ->setSubject('Export complet des invitations et références QR');
+            ->setTitle('Liste officielle des invitations — Mr & Mrs Fall' . $titleSuffix)
+            ->setSubject('Export complet des invitations et références QR' . $titleSuffix);
 
         // --- Feuille 1 : Toutes les invitations ---
         $sheet = $spreadsheet->getActiveSheet();
@@ -50,6 +51,7 @@ final readonly class InvitationExportService
             'Référence',
             'Nom complet',
             'Téléphone',
+            'Dossier',
             'Table / Zone',
             'Statut',
             'Présence actuelle',
@@ -64,7 +66,7 @@ final readonly class InvitationExportService
 
         $sheet->fromArray($headers, null, 'A1');
 
-        $lastCol = 'O';
+        $lastCol = 'P';
         $sheet->getStyle("A1:{$lastCol}1")->applyFromArray([
             'font' => ['bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '7A131B']],
@@ -87,17 +89,18 @@ final readonly class InvitationExportService
             $sheet->setCellValueExplicit("C{$rowNum}", $invitation->getCodePublic(), DataType::TYPE_STRING);
             $sheet->setCellValueExplicit("D{$rowNum}", $invitation->getNomInvite(), DataType::TYPE_STRING);
             $sheet->setCellValueExplicit("E{$rowNum}", $invitation->getTelephone() ?? '', DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit("F{$rowNum}", $invitation->getTableLabel() ?? '', DataType::TYPE_STRING);
-            $sheet->setCellValue("G{$rowNum}", $invitation->getStatut()->getLabel());
-            $sheet->setCellValue("H{$rowNum}", $invitation->getEtatPresence()->getLabel());
-            $sheet->setCellValue("I{$rowNum}", $invitation->getUsedAt()?->format('d/m/Y H:i:s') ?? '');
-            $sheet->setCellValue("J{$rowNum}", $invitation->getLastEntryAt()?->format('d/m/Y H:i:s') ?? '');
-            $sheet->setCellValue("K{$rowNum}", $invitation->getLastExitAt()?->format('d/m/Y H:i:s') ?? '');
-            $sheet->setCellValueExplicit("L{$rowNum}", $invitation->getNote() ?? '', DataType::TYPE_STRING);
-            $sheet->setCellValue("M{$rowNum}", $invitation->getCreatedAt()->format('d/m/Y H:i'));
-            $sheet->setCellValue("N{$rowNum}", $cardUrl);
-            $sheet->getCell("N{$rowNum}")->getHyperlink()->setUrl($cardUrl);
-            $sheet->setCellValueExplicit("O{$rowNum}", $invitation->getQrFilename() ?? '', DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit("F{$rowNum}", $invitation->getDossier() ?? '', DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit("G{$rowNum}", $invitation->getTableLabel() ?? '', DataType::TYPE_STRING);
+            $sheet->setCellValue("H{$rowNum}", $invitation->getStatut()->getLabel());
+            $sheet->setCellValue("I{$rowNum}", $invitation->getEtatPresence()->getLabel());
+            $sheet->setCellValue("J{$rowNum}", $invitation->getUsedAt()?->format('d/m/Y H:i:s') ?? '');
+            $sheet->setCellValue("K{$rowNum}", $invitation->getLastEntryAt()?->format('d/m/Y H:i:s') ?? '');
+            $sheet->setCellValue("L{$rowNum}", $invitation->getLastExitAt()?->format('d/m/Y H:i:s') ?? '');
+            $sheet->setCellValueExplicit("M{$rowNum}", $invitation->getNote() ?? '', DataType::TYPE_STRING);
+            $sheet->setCellValue("N{$rowNum}", $invitation->getCreatedAt()->format('d/m/Y H:i'));
+            $sheet->setCellValue("O{$rowNum}", $cardUrl);
+            $sheet->getCell("O{$rowNum}")->getHyperlink()->setUrl($cardUrl);
+            $sheet->setCellValueExplicit("P{$rowNum}", $invitation->getQrFilename() ?? '', DataType::TYPE_STRING);
 
             if ($rowNum % 2 === 0) {
                 $sheet->getStyle("A{$rowNum}:{$lastCol}{$rowNum}")
@@ -123,13 +126,15 @@ final readonly class InvitationExportService
         $summary->fromArray([
             ['Indicateur', 'Valeur'],
             ['Événement', 'Mariage de Mr & Mrs Fall — 25 décembre 2026 (Salle ERNAM, Yoff)'],
+            ['Dossier exporté', $cleanDossier ?? 'Tous les dossiers'],
+            ['Lignes dans cet export', count($invitations)],
             ['Export généré le', (new \DateTimeImmutable())->format('d/m/Y à H:i:s')],
-            ['Total invitations', $stats['total']],
-            ['En attente', $stats['attente']],
-            ['Utilisées (entrées uniques)', $stats['utilisees']],
+            ['Total invitations (global)', $stats['total']],
+            ['En attente (global)', $stats['attente']],
+            ['Utilisées (global)', $stats['utilisees']],
             ['À l\'intérieur actuellement', $stats['presents']],
             ['Sortis actuellement', $stats['sortis']],
-            ['Révoquées', $stats['revoquees']],
+            ['Révoquées (global)', $stats['revoquees']],
             ['Taux de présence (%)', $stats['taux_presence']],
         ], null, 'A1');
 
@@ -157,20 +162,19 @@ final readonly class InvitationExportService
     }
 
     /**
-     * Crée une archive ZIP temporaire contenant TOUTES les cartes d'invitation complètes
-     * (visuel officiel Mr & Mrs Fall + nom de l'invité + table + référence + QR code),
-     * nommées lisiblement : MA-XXXX-XXXX_Nom_Invite.jpg.
+     * Crée une archive ZIP temporaire contenant toutes les cartes d'invitation complètes
+     * (ou uniquement celles d'un dossier donné) : MA-XXXX-XXXX_Nom_Invite.jpg.
      *
      * @return array{path: string, count: int, missing: int}
      */
-    public function exportAllCardsToZip(): array
+    public function exportAllCardsToZip(?string $dossier = null): array
     {
         if (!class_exists(\ZipArchive::class)) {
             throw new \RuntimeException('L\'extension PHP zip est requise pour générer l\'archive.');
         }
 
-        /** @var list<Invitation> $invitations */
-        $invitations = $this->invitationRepository->findBy([], ['nomInvite' => 'ASC', 'id' => 'ASC']);
+        $cleanDossier = ($dossier !== null && trim($dossier) !== '') ? trim($dossier) : null;
+        $invitations = $this->invitationRepository->findForExport($cleanDossier);
 
         $tmpFile = tempnam(sys_get_temp_dir(), 'ma_cards_zip_');
         if ($tmpFile === false) {

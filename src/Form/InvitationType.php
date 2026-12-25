@@ -44,6 +44,15 @@ final class InvitationType extends AbstractType
                 ],
                 'help' => 'Affiché sur la carte d\'invitation et lors du contrôle.',
             ])
+            ->add('dossier', TextType::class, [
+                'label' => 'Dossier (groupe d\'invités)',
+                'required' => false,
+                'attr' => [
+                    'placeholder' => 'Ex. FATOUMA WANE',
+                    'maxlength' => 100,
+                ],
+                'help' => 'Permet de regrouper les cartes et de les exporter ensemble (ZIP / Excel).',
+            ])
             ->add('note', TextareaType::class, [
                 'label' => 'Note interne (optionnelle)',
                 'required' => false,

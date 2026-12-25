@@ -21,11 +21,11 @@ class InvitationRepository extends ServiceEntityRepository
     }
 
     /**
-     * Recherche paginée par nom, téléphone ou code public, avec filtre de statut optionnel.
+     * Recherche paginée par nom, téléphone, dossier ou code public, avec filtres statut/dossier optionnels.
      *
      * @return array{items: list<Invitation>, total: int, page: int, pages: int}
      */
-    public function searchPaginated(?string $query = null, ?StatutInvitation $statut = null, int $page = 1, int $limit = 15): array
+    public function searchPaginated(?string $query = null, ?StatutInvitation $statut = null, int $page = 1, int $limit = 15, ?string $dossier = null): array
     {
         $page = max(1, $page);
         $limit = max(1, min(100, $limit));
@@ -33,17 +33,23 @@ class InvitationRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('i')
             ->leftJoin('i.createdBy', 'u')
             ->addSelect('u')
-            ->orderBy('i.createdAt', 'DESC');
+            ->orderBy('i.nomInvite', 'ASC')
+            ->addOrderBy('i.id', 'ASC');
 
         if ($query !== null && trim($query) !== '') {
             $term = '%' . mb_strtolower(trim($query)) . '%';
-            $qb->andWhere('LOWER(i.nomInvite) LIKE :term OR LOWER(COALESCE(i.telephone, \'\')) LIKE :term OR LOWER(i.codePublic) LIKE :term OR LOWER(COALESCE(i.tableLabel, \'\')) LIKE :term')
+            $qb->andWhere('LOWER(i.nomInvite) LIKE :term OR LOWER(COALESCE(i.telephone, \'\')) LIKE :term OR LOWER(i.codePublic) LIKE :term OR LOWER(COALESCE(i.tableLabel, \'\')) LIKE :term OR LOWER(COALESCE(i.dossier, \'\')) LIKE :term')
                 ->setParameter('term', $term);
         }
 
         if ($statut !== null) {
             $qb->andWhere('i.statut = :statut')
                 ->setParameter('statut', $statut);
+        }
+
+        if ($dossier !== null && trim($dossier) !== '') {
+            $qb->andWhere('i.dossier = :dossier')
+                ->setParameter('dossier', trim($dossier));
         }
 
         $countQb = clone $qb;
@@ -147,5 +153,70 @@ class InvitationRepository extends ServiceEntityRepository
     public function findOneByTokenHash(string $tokenHash): ?Invitation
     {
         return $this->findOneBy(['tokenHash' => strtolower($tokenHash)]);
+    }
+
+    /**
+     * Retourne toutes les invitations (ou uniquement celles d'un dossier donné), triées A-Z.
+     *
+     * @return list<Invitation>
+     */
+    public function findForExport(?string $dossier = null): array
+    {
+        $criteria = [];
+        if ($dossier !== null && trim($dossier) !== '') {
+            $criteria['dossier'] = trim($dossier);
+        }
+
+        /** @var list<Invitation> $rows */
+        $rows = $this->findBy($criteria, ['nomInvite' => 'ASC', 'id' => 'ASC']);
+
+        return $rows;
+    }
+
+    /**
+     * Liste les dossiers existants avec leurs compteurs réels issus de MySQL.
+     *
+     * @return list<array{dossier: string, total: int, utilisees: int, attente: int, revoquees: int}>
+     */
+    public function getDossiersSummary(): array
+    {
+        $rows = $this->createQueryBuilder('i')
+            ->select('i.dossier AS dossier, i.statut AS statut, COUNT(i.id) AS total')
+            ->where('i.dossier IS NOT NULL')
+            ->andWhere('i.dossier <> :empty')
+            ->setParameter('empty', '')
+            ->groupBy('i.dossier, i.statut')
+            ->orderBy('i.dossier', 'ASC')
+            ->getQuery()
+            ->getArrayResult();
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            $name = (string) $row['dossier'];
+            if (!isset($grouped[$name])) {
+                $grouped[$name] = [
+                    'dossier' => $name,
+                    'total' => 0,
+                    'utilisees' => 0,
+                    'attente' => 0,
+                    'revoquees' => 0,
+                ];
+            }
+
+            $statut = $row['statut'] instanceof StatutInvitation
+                ? $row['statut']
+                : StatutInvitation::tryFrom((string) $row['statut']);
+            $count = (int) $row['total'];
+            $grouped[$name]['total'] += $count;
+
+            match ($statut) {
+                StatutInvitation::UTILISEE => $grouped[$name]['utilisees'] += $count,
+                StatutInvitation::NON_UTILISEE => $grouped[$name]['attente'] += $count,
+                StatutInvitation::REVOQUEE => $grouped[$name]['revoquees'] += $count,
+                default => null,
+            };
+        }
+
+        return array_values($grouped);
     }
 }

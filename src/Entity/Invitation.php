@@ -20,6 +20,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Index(name: 'idx_invitation_telephone', columns: ['telephone'])]
 #[ORM\Index(name: 'idx_invitation_statut', columns: ['statut'])]
 #[ORM\Index(name: 'idx_invitation_etat_presence', columns: ['etat_presence'])]
+#[ORM\Index(name: 'idx_invitation_dossier', columns: ['dossier'])]
 class Invitation
 {
     #[ORM\Id]
@@ -46,6 +47,10 @@ class Invitation
     #[ORM\Column(length: 60, nullable: true)]
     #[Assert\Length(max: 60)]
     private ?string $tableLabel = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    #[Assert\Length(max: 100)]
+    private ?string $dossier = null;
 
     #[ORM\Column(length: 500, nullable: true)]
     #[Assert\Length(max: 500)]
@@ -191,6 +196,20 @@ class Invitation
     {
         $clean = $tableLabel !== null ? trim($tableLabel) : null;
         $this->tableLabel = $clean === '' ? null : $clean;
+        $this->touch();
+
+        return $this;
+    }
+
+    public function getDossier(): ?string
+    {
+        return $this->dossier;
+    }
+
+    public function setDossier(?string $dossier): static
+    {
+        $clean = $dossier !== null ? trim($dossier) : null;
+        $this->dossier = $clean === '' ? null : $clean;
         $this->touch();
 
         return $this;

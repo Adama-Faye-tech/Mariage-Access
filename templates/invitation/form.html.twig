@@ -45,6 +45,13 @@
         </div>
 
         <div class="form-group">
+            {{ form_label(form.dossier) }}
+            {{ form_widget(form.dossier) }}
+            {{ form_help(form.dossier) }}
+            {{ form_errors(form.dossier) }}
+        </div>
+
+        <div class="form-group">
             {{ form_label(form.note) }}
             {{ form_widget(form.note) }}
             {{ form_help(form.note) }}
